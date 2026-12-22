@@ -1,0 +1,8 @@
+/target
+/dist
+/python
+Cargo.lock
+*.zip
+*.log
+.DS_Store
+Thumbs.db
