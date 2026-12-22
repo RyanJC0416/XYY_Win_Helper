@@ -35,35 +35,45 @@ export default function LauncherPage({
   const [consoleSearch, setConsoleSearch] = useState("");
 
   useEffect(() => {
-    const u = api.listen<any>("launcher://event", (ev) => {
-      const p = ev.payload;
-      if (p.type === "status") {
-        if (p.ok) setStatus(p.data);
-        else setToast({ ok: false, msg: p.error });
-      } else if (p.type === "branches" && p.ok) {
-        setBranches(p.data || []);
-      } else if (p.type === "revisions") {
-        if (p.ok) {
-          setRevisions(p.data.items || []);
-          setSelectedRev((cur) => cur || p.data.latest_revision || p.data.items?.[0]?.revision || "");
+    let alive = true;
+    let unlisten: (() => void) | null = null;
+    (async () => {
+      const fn = await api.listen<any>("launcher://event", (ev) => {
+        const p = ev.payload;
+        if (p.type === "status") {
+          if (p.ok) setStatus(p.data);
+          else setToast({ ok: false, msg: p.error });
+        } else if (p.type === "branches" && p.ok) {
+          setBranches(p.data || []);
+        } else if (p.type === "revisions") {
+          if (p.ok) {
+            setRevisions(p.data.items || []);
+            setSelectedRev((cur) => cur || p.data.latest_revision || p.data.items?.[0]?.revision || "");
+          }
+        } else if (p.type === "player_log" && p.ok) {
+          setLogPath(p.path || "");
+          setEntries(p.entries || []);
+        } else if (p.type === "log") {
+          setLogs((prev) => [...prev.slice(-1000), p.line]);
+        } else if (p.type === "progress") {
+          setProgress(p.data);
+        } else if (p.type === "simple_done" || p.type === "stream_done") {
+          setBusy(false);
+          setProgress(null);
+          setToast({ ok: !!p.ok, msg: p.ok ? p.message : p.error });
+          api.invoke("launcher_refresh", { branch });
         }
-      } else if (p.type === "player_log" && p.ok) {
-        setLogPath(p.path || "");
-        setEntries(p.entries || []);
-      } else if (p.type === "log") {
-        setLogs((prev) => [...prev.slice(-1000), p.line]);
-      } else if (p.type === "progress") {
-        setProgress(p.data);
-      } else if (p.type === "simple_done" || p.type === "stream_done") {
-        setBusy(false);
-        setProgress(null);
-        setToast({ ok: !!p.ok, msg: p.ok ? p.message : p.error });
-        api.invoke("launcher_refresh", { branch });
+      });
+      if (!alive) {
+        fn();
+        return;
       }
-    });
-    api.invoke("launcher_refresh", { branch });
+      unlisten = fn;
+      api.invoke("launcher_refresh", { branch });
+    })();
     return () => {
-      u.then((f) => f());
+      alive = false;
+      unlisten?.();
     };
   }, []);
 
@@ -78,7 +88,8 @@ export default function LauncherPage({
     const q = search.trim().toLowerCase();
     return revisions.filter((it) => {
       const bt = (it.build_type || "").toLowerCase();
-      if (typeFilter !== "all" && bt !== typeFilter) return false;
+      if (typeFilter === "release" && bt !== "release") return false;
+      if (typeFilter === "dev" && bt !== "dev" && bt !== "development") return false;
       if (q && !it.revision.toLowerCase().includes(q) && !(it.message || "").toLowerCase().includes(q) && !(it.changelist || "").includes(q)) {
         return false;
       }
@@ -157,18 +168,18 @@ export default function LauncherPage({
             <span className="font-semibold text-blue-700 dark:text-blue-300">
               {progress.stage || "下载并落盘"} · {((progress.fraction || 0) * 100).toFixed(1)}%
             </span>
-            <span className="text-slate-500">
+            <span className="text-slate-500 dark:text-[#a1a1aa]">
               {progress.done_files}/{progress.total_files} {progress.item_unit} · {(progress.speed_mb_s || 0).toFixed(1)} MB/s · 约剩 {progress.eta_sec}s
             </span>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-[#27272b] overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-200"
               style={{ width: `${Math.min(100, Math.max(0, (progress.fraction || 0) * 100))}%` }}
             />
           </div>
           {progress.current_file && (
-            <div className="mt-1 font-mono text-[11px] text-slate-400 truncate">{progress.current_file}</div>
+            <div className="mt-1 font-mono text-[11px] text-slate-400 dark:text-[#71717a] truncate">{progress.current_file}</div>
           )}
         </Card>
       )}
@@ -195,13 +206,13 @@ export default function LauncherPage({
                 branches.map((b) => <option key={b.path} value={b.path}>{b.name}</option>)
               )}
             </Select>
-            <div className="inline-flex h-[34px] items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[12px]">
+            <div className="inline-flex h-[34px] items-center rounded-xl bg-slate-100 dark:bg-[#141416] dark:border dark:border-[#2a2a2e] p-1 text-[12px]">
               {[["all", "全部"], ["release", "Release"], ["dev", "Dev"]].map(([k, l]) => (
                 <button
                   key={k}
                   onClick={() => setTypeFilter(k)}
                   className={`rounded-lg px-2.5 py-1 font-medium ${
-                    typeFilter === k ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white" : "text-slate-500 dark:text-slate-400"
+                    typeFilter === k ? "bg-white text-slate-900 shadow-sm dark:bg-[#2c2c31] dark:text-[#f3f3f5]" : "text-slate-500 dark:text-[#a1a1aa]"
                   }`}
                 >
                   {l}
@@ -211,7 +222,7 @@ export default function LauncherPage({
             <Input placeholder="筛选版本/CL..." value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 min-w-[120px]" />
           </div>
 
-          <div className="flex-1 min-h-0 max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70 pr-1 flex flex-col">
+          <div className="flex-1 min-h-0 max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b] pr-1 flex flex-col">
             {filteredRevs.length === 0 ? (
               <EmptyState
                 icon={<Rocket className="h-5 w-5" />}
@@ -227,7 +238,7 @@ export default function LauncherPage({
                   key={it.revision}
                   onClick={() => setSelectedRev(it.revision)}
                   className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer text-[12px] ${
-                    active ? "bg-blue-50/80 dark:bg-blue-500/15" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    active ? "bg-blue-50/80 dark:bg-blue-500/15" : "hover:bg-slate-50 dark:hover:bg-neutral-800/50"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -235,15 +246,15 @@ export default function LauncherPage({
                     <span className="font-mono font-bold shrink-0">{it.revision}</span>
                     {it.build_type && (
                       <Badge tone={it.build_type.toLowerCase() === "release" ? "green" : "blue"}>
-                        {it.build_type}
+                        {it.build_type.toLowerCase() === "development" ? "Dev" : it.build_type}
                       </Badge>
                     )}
-                    {it.changelist && <span className="font-mono text-[11px] text-slate-400 shrink-0">CL{it.changelist}</span>}
-                    <span className="truncate text-slate-500">{it.message}</span>
+                    {it.changelist && <span className="font-mono text-[11px] text-slate-400 dark:text-[#71717a] shrink-0">CL{it.changelist}</span>}
+                    <span className="truncate text-slate-500 dark:text-[#a1a1aa]">{it.message}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {isLocal && <Badge tone="purple">当前本地</Badge>}
-                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">{it.date}</span>
+                    <span className="font-mono text-[11px] text-slate-400 dark:text-[#71717a] tabular-nums">{it.date}</span>
                   </div>
                 </div>
               );
@@ -256,7 +267,7 @@ export default function LauncherPage({
           <div className="space-y-2 shrink-0">
             <SectionHeader title="Windows 原生启动参数" subtitle="直启 summer_pc.exe" />
             <div className="grid grid-cols-3 items-center gap-2 text-[12.5px]">
-              <span className="text-slate-500 dark:text-slate-400">分辨率</span>
+              <span className="text-slate-500 dark:text-[#a1a1aa]">分辨率</span>
               <Select
                 value={cfg.launcher_window_mode}
                 onChange={(e) => onSaveConfig({ ...cfg, launcher_window_mode: e.target.value })}
@@ -269,7 +280,7 @@ export default function LauncherPage({
                 <option value="native">默认分辨率</option>
               </Select>
 
-              <span className="text-slate-500 dark:text-slate-400">图形 API</span>
+              <span className="text-slate-500 dark:text-[#a1a1aa]">图形 API</span>
               <Select
                 value={cfg.launcher_unity_gfx}
                 onChange={(e) => onSaveConfig({ ...cfg, launcher_unity_gfx: e.target.value })}
@@ -280,7 +291,7 @@ export default function LauncherPage({
                 <option value="d3d12">Direct3D 12</option>
               </Select>
 
-              <span className="text-slate-500 dark:text-slate-400">附加参数</span>
+              <span className="text-slate-500 dark:text-[#a1a1aa]">附加参数</span>
               <Input
                 value={cfg.launcher_extra_args}
                 onChange={(e) => onSaveConfig({ ...cfg, launcher_extra_args: e.target.value })}
@@ -356,9 +367,9 @@ export default function LauncherPage({
             </div>
           }
         />
-        <div className="flex-1 min-h-[120px] overflow-y-auto rounded-xl border border-slate-200/80 bg-slate-50/90 dark:border-slate-800 dark:bg-[#0b0e14] p-2.5 font-mono text-[11.5px] space-y-1 select-text">
+        <div className="flex-1 min-h-[120px] overflow-y-auto rounded-xl border border-slate-200/80 bg-slate-50/90 dark:border-[#2e2e33] dark:bg-[#0d0d0f] p-2.5 font-mono text-[11.5px] space-y-1 select-text">
           {filteredConsole.length === 0 ? (
-            <div className="text-slate-400">（暂无匹配的 Player.log 记录）</div>
+            <div className="text-slate-400 dark:text-[#71717a]">（暂无匹配的 Player.log 记录）</div>
           ) : (
             filteredConsole.map((e, i) => {
               const col =
@@ -366,11 +377,11 @@ export default function LauncherPage({
                   ? "text-rose-600 dark:text-rose-400"
                   : e.level === "warn"
                     ? "text-amber-600 dark:text-amber-400"
-                    : "text-slate-600 dark:text-slate-300";
+                    : "text-slate-600 dark:text-neutral-300";
               return e.detail ? (
                 <details key={i} className={col}>
                   <summary className="cursor-pointer break-all">{e.message}</summary>
-                  <pre className="mt-1 pl-4 text-[11px] text-slate-400 whitespace-pre-wrap">{e.detail}</pre>
+                  <pre className="mt-1 pl-4 text-[11px] text-slate-400 dark:text-[#71717a] whitespace-pre-wrap">{e.detail}</pre>
                 </details>
               ) : (
                 <div key={i} className={`break-all ${col}`}>{e.message}</div>

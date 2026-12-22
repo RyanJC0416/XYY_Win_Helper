@@ -72,12 +72,25 @@ fn get_app_meta(state: State<'_, SharedState>) -> AppMeta {
     }
 }
 
+fn apply_window_theme(app: &AppHandle, dark_mode: bool) {
+    let theme = if dark_mode {
+        tauri::Theme::Dark
+    } else {
+        tauri::Theme::Light
+    };
+    for (_, win) in app.webview_windows() {
+        let _ = win.set_theme(Some(theme));
+    }
+}
+
 #[tauri::command]
-fn save_app_config(state: State<'_, SharedState>, cfg: AppConfig) -> Result<AppMeta, String> {
+fn save_app_config(app: AppHandle, state: State<'_, SharedState>, cfg: AppConfig) -> Result<AppMeta, String> {
     cfg.save()?;
     if let Ok(mut g) = state.cfg.lock() {
         *g = cfg.clone();
     }
+    apply_window_theme(&app, cfg.dark_mode);
+    let _ = app.emit("app://theme", cfg.dark_mode);
     Ok(AppMeta {
         version: APP_VERSION.to_string(),
         config_path: AppConfig::config_path().to_string_lossy().to_string(),
@@ -458,6 +471,21 @@ async fn tapd_sync(app: AppHandle) -> Result<TapdStatePayload, String> {
 }
 
 #[tauri::command]
+async fn tapd_detect_profile(app: AppHandle) -> Result<TapdStatePayload, String> {
+    let payload = tauri::async_runtime::spawn_blocking(|| {
+        let mut cfg = tapd::load_config();
+        tapd::detect_user_profile(&mut cfg)?;
+        let cache = tapd::fetch_all_workitems(&mut cfg)?;
+        let authorized = cfg.mcp.as_ref().map(|m| !m.access_token.is_empty()).unwrap_or(false);
+        Ok::<_, String>(TapdStatePayload { config: cfg, cache, authorized })
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let _ = app.emit("tapd://updated", ());
+    Ok(payload)
+}
+
+#[tauri::command]
 async fn tapd_transition(app: AppHandle, item: TapdItem) -> Result<String, String> {
     let new_st = tauri::async_runtime::spawn_blocking(move || {
         let mut cfg = tapd::load_config();
@@ -510,7 +538,7 @@ fn compute_side_widget_position(
 }
 
 #[tauri::command]
-fn tapd_toggle_widget(app: AppHandle) -> Result<bool, String> {
+async fn tapd_toggle_widget(app: AppHandle) -> Result<bool, String> {
     if let Some(win) = app.get_webview_window("tapd_widget") {
         let _ = win.close();
         return Ok(false);
@@ -557,6 +585,11 @@ fn tapd_toggle_widget(app: AppHandle) -> Result<bool, String> {
     let win = builder
         .build()
         .map_err(|e| format!("创建 TAPD 置顶浮窗失败: {e}"))?;
+
+    if let Some(st) = app.try_state::<SharedState>() {
+        let dark = st.cfg.lock().map(|g| g.dark_mode).unwrap_or(false);
+        let _ = win.set_theme(Some(if dark { tauri::Theme::Dark } else { tauri::Theme::Light }));
+    }
 
     if let Some((tx, ty, _)) = target_phys {
         let _ = win.set_position(tauri::PhysicalPosition::new(tx, ty));
@@ -918,6 +951,14 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(SharedState::default())
+        .setup(|app| {
+            let dark = app
+                .try_state::<SharedState>()
+                .and_then(|st| st.cfg.lock().ok().map(|g| g.dark_mode))
+                .unwrap_or(false);
+            apply_window_theme(app.handle(), dark);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_app_meta,
             save_app_config,
@@ -954,6 +995,7 @@ pub fn run() {
             tapd_save_config,
             tapd_authorize,
             tapd_sync,
+            tapd_detect_profile,
             tapd_transition,
             tapd_format_p4,
             tapd_toggle_widget,

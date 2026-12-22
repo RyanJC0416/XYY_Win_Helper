@@ -89,7 +89,8 @@ impl AppConfig {
     pub fn load() -> Self {
         let path = Self::config_path();
         if let Ok(text) = fs::read_to_string(&path) {
-            if let Ok(cfg) = serde_json::from_str::<AppConfig>(&text) {
+            let clean = text.trim_start_matches('\u{feff}');
+            if let Ok(cfg) = serde_json::from_str::<AppConfig>(clean) {
                 return cfg;
             }
         }

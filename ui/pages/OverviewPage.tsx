@@ -90,7 +90,7 @@ export default function OverviewPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Badge tone="blue" dot>发现新版本 v{updateInfo.version}</Badge>
-              <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
+              <span className="text-[13px] font-medium text-slate-700 dark:text-[#f3f3f5]">
                 可下载最新 Windows 便携发行包
               </span>
             </div>
@@ -125,15 +125,15 @@ export default function OverviewPage({
           }
         />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400 mb-0.5">当前工作区</div>
-            <div className="font-mono text-[12px] text-slate-700 dark:text-slate-200 truncate">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#151518] dark:border dark:border-[#2a2a2e] px-3.5 py-2.5">
+            <div className="text-[11px] text-slate-400 dark:text-[#71717a] mb-0.5">当前工作区</div>
+            <div className="font-mono text-[12px] text-slate-700 dark:text-[#f3f3f5] truncate">
               {meta.workspace_root || "未配置（请前往左侧「设置」选择 client\\unity 目录）"}
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400 mb-0.5">Perforce 环境</div>
-            <div className="font-mono text-[12px] text-slate-700 dark:text-slate-200 truncate">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#151518] dark:border dark:border-[#2a2a2e] px-3.5 py-2.5">
+            <div className="text-[11px] text-slate-400 dark:text-[#71717a] mb-0.5">Perforce 环境</div>
+            <div className="font-mono text-[12px] text-slate-700 dark:text-[#f3f3f5] truncate">
               {meta.config.p4_port || meta.config.p4_client
                 ? `${meta.config.p4_port || "-"} · ${meta.config.p4_client || "-"} · ${meta.config.p4_user || "-"}`
                 : "跟随系统默认 p4 set 配置"}
@@ -174,11 +174,11 @@ export default function OverviewPage({
             {procs.map((p) => (
               <div
                 key={p.pid}
-                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 px-3 py-2 overflow-hidden"
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/70 dark:border-[#2e2e33] px-3 py-2 overflow-hidden"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
                   <Badge tone="green" dot>Unity PID {p.pid}</Badge>
-                  <span className="font-mono text-[11.5px] text-slate-500 truncate min-w-0 flex-1" title={p.command_line}>
+                  <span className="font-mono text-[11.5px] text-slate-500 dark:text-[#a1a1aa] truncate min-w-0 flex-1" title={p.command_line}>
                     {p.command_line}
                   </span>
                 </div>
@@ -202,7 +202,7 @@ export default function OverviewPage({
             ))}
           </div>
         ) : (
-          <div className="text-[12px] text-slate-400">当前未检测到运行中的 Unity.exe 进程</div>
+          <div className="text-[12px] text-slate-400 dark:text-[#71717a]">当前未检测到运行中的 Unity.exe 进程</div>
         )}
       </Card>
 
@@ -228,14 +228,13 @@ export default function OverviewPage({
           }
         />
         <div className="flex flex-wrap items-center gap-4 mb-3 text-[12.5px]">
-          <span className="text-slate-500 font-medium">部署目标:</span>
+          <span className="text-slate-500 dark:text-[#a1a1aa] font-medium">部署目标:</span>
           {MCP_TARGETS.map((t) => (
             <label key={t.id} className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={!!targets[t.id]}
                 onChange={(e) => setTargets((prev) => ({ ...prev, [t.id]: e.target.checked }))}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
               <span>{t.label}</span>
             </label>
@@ -308,14 +307,14 @@ export default function OverviewPage({
           {tools.map((tool) => (
             <div
               key={tool.exe_name}
-              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3.5"
+              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 dark:border-[#2e2e33] bg-slate-50/60 dark:bg-[#161619] p-3.5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[13px]">{tool.title}</span>
                   <Badge tone={tool.exists ? "green" : "neutral"}>{tool.exists ? "就绪" : "未检出"}</Badge>
                 </div>
-                <p className="text-[11.5px] text-slate-500 mt-0.5 truncate">{tool.subtitle}</p>
+                <p className="text-[11.5px] text-slate-500 dark:text-[#a1a1aa] mt-0.5 truncate">{tool.subtitle}</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {tool.exists && (

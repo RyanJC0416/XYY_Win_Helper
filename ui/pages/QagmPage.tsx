@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import {
-  Terminal, RefreshCw, CloudDownload, Send, Upload, MapPin, Shield, Users, ScrollText, Activity, FastForward,
+  Terminal, RefreshCw, CloudDownload, Send, Upload, MapPin, Shield, Users, ScrollText, Activity, FastForward, Flame, Gauge,
 } from "lucide-react";
 import { api } from "../api";
 import { Badge, Btn, Card, EmptyState, Input, LogPanel, PageHeader, SectionHeader, ToastBanner } from "../components/ui";
 
 type QagmTab = "cmd" | "tp" | "combat" | "npc" | "mission" | "monitor";
+
+const DAMAGE_PRESETS = [0.5, 1, 2, 5, 10];
+const SPEED_PRESETS = [0.5, 1, 1.5, 2, 3];
+
+function clampRatio(val: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(val)) return fallback;
+  return Math.round(Math.min(max, Math.max(min, val)) * 100) / 100;
+}
+
+function formatRatio(val: number): string {
+  const n = Math.round(val * 100) / 100;
+  return Number.isInteger(n) ? n.toFixed(1) : String(n);
+}
 
 export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c: boolean) => void }) {
   const [settings, setSettings] = useState<any>({
@@ -48,6 +61,8 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
   });
   const [noCd, setNoCd] = useState(false);
   const [ffSec, setFfSec] = useState("3600");
+  const [damageRatioInput, setDamageRatioInput] = useState("1.0");
+  const [speedRatioInput, setSpeedRatioInput] = useState("1.0");
 
   const [npcFilter, setNpcFilter] = useState("");
   const [npcs, setNpcs] = useState<any[]>([]);
@@ -130,6 +145,20 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
     }
   };
 
+  const commitDamageRatio = (rawVal: number) => {
+    const v = clampRatio(rawVal, 0.1, 20.0, 1.0);
+    setCombat((c: any) => ({ ...c, damageRatio: v }));
+    setDamageRatioInput(formatRatio(v));
+    sendRaw(`client: set_damage_ratio ${v}`);
+  };
+
+  const commitSpeedRatio = (rawVal: number) => {
+    const v = clampRatio(rawVal, 0.2, 5.0, 1.0);
+    setCombat((c: any) => ({ ...c, speedRatio: v }));
+    setSpeedRatioInput(formatRatio(v));
+    sendRaw(`client: set_speed_ratio ${v}`);
+  };
+
   const loggedIn = status && status.roleName && status.roleRid && status.roleRid !== "0";
 
   return (
@@ -183,7 +212,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap rounded-xl bg-slate-200/70 dark:bg-slate-800/80 p-1 gap-1 w-fit">
+      <div className="flex flex-wrap rounded-xl bg-slate-200/70 dark:bg-[#18181a] dark:border dark:border-[#2a2a2e] p-1 gap-1 w-fit">
         {[
           { id: "cmd", label: "快捷指令 & 预设", icon: <Terminal className="h-3.5 w-3.5" /> },
           { id: "tp", label: "账号与传送", icon: <MapPin className="h-3.5 w-3.5" /> },
@@ -197,8 +226,8 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
             onClick={() => setTab(t.id as QagmTab)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-all ${
               tab === t.id
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-[#2c2c31] dark:text-[#f3f3f5]"
+                : "text-slate-600 hover:text-slate-900 dark:text-[#a1a1aa] dark:hover:text-[#f3f3f5]"
             }`}
           >
             {t.icon} {t.label}
@@ -216,7 +245,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
               value={gmInput}
               onChange={(e) => setGmInput(e.target.value)}
               placeholder={"示例:\nclear_cd\nclient: set_infinite_hp 1"}
-              className="w-full resize-none rounded-xl border border-slate-200/90 bg-white p-3 font-mono text-[12px] focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900/70"
+              className="w-full resize-none rounded-xl border border-slate-200/90 bg-white p-3 font-mono text-[12px] focus:border-blue-500 focus:outline-none dark:border-[#2e2e33] dark:bg-[#141416] dark:text-[#f3f3f5] dark:placeholder:text-[#71717a]"
             />
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <Btn variant="primary" onClick={() => sendRaw(gmInput)}>
@@ -224,8 +253,8 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
               </Btn>
               <Btn onClick={() => setGmInput("")}>清空</Btn>
             </div>
-            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-              <span className="text-[11.5px] text-slate-400 shrink-0">分组</span>
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#2a2a2e] flex items-center gap-2">
+              <span className="text-[11.5px] text-slate-400 dark:text-[#71717a] shrink-0">分组</span>
               <Input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="分组" className="w-20 text-[12px]" />
               <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="预设名称" className="flex-1 text-[12px]" />
               <Btn
@@ -278,7 +307,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 presets
                   .filter((p) => !presetFilter.trim() || p.name.toLowerCase().includes(presetFilter.toLowerCase()) || p.group.toLowerCase().includes(presetFilter.toLowerCase()))
                   .map((p, idx) => (
-                  <div key={`${p.group}-${p.name}-${idx}`} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 dark:border-slate-800 px-3 py-2">
+                  <div key={`${p.group}-${p.name}-${idx}`} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 dark:border-[#2e2e33] px-3 py-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <Badge tone="blue">{p.group}</Badge>
                       <span className="text-[12.5px] font-medium truncate">{p.name}</span>
@@ -345,7 +374,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                   <button
                     key={a}
                     onClick={() => { setAccount(a); sendRaw(`client: loginwithaccount ${a}`); }}
-                    className="rounded-full bg-slate-100 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-blue-500/20 px-2.5 py-0.5 text-[11.5px] font-mono"
+                    className="rounded-full bg-slate-100 hover:bg-blue-100 dark:bg-[#26262a] dark:hover:bg-blue-500/20 px-2.5 py-0.5 text-[11.5px] font-mono"
                   >
                     {a}
                   </button>
@@ -441,7 +470,12 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 onClick={async () => {
                   try {
                     const st = await api.invoke<any>("qagm_combat_state", { baseUrl: settings.bridge_url });
-                    setCombat(st);
+                    const dmg = Number(st?.damageRatio) > 0 ? clampRatio(Number(st.damageRatio), 0.1, 20.0, 1.0) : 1.0;
+                    const spd = Number(st?.speedRatio) > 0 ? clampRatio(Number(st.speedRatio), 0.2, 5.0, 1.0) : 1.0;
+                    setCombat({ ...st, damageRatio: dmg, speedRatio: spd });
+                    setDamageRatioInput(formatRatio(dmg));
+                    setSpeedRatioInput(formatRatio(spd));
+                    setToast({ ok: true, msg: `已同步战斗状态（伤害 ${formatRatio(dmg)}x · 移速 ${formatRatio(spd)}x）` });
                   } catch (e: any) {
                     setToast({ ok: false, msg: String(e) });
                   }
@@ -469,7 +503,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer transition-colors ${
                   combat[key]
                     ? "border-blue-500/60 bg-blue-50/70 text-blue-700 dark:border-blue-500/50 dark:bg-blue-500/15 dark:text-blue-200"
-                    : "border-slate-200/70 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    : "border-slate-200/70 dark:border-[#2e2e33] hover:bg-slate-50 dark:hover:bg-neutral-800/60"
                 }`}
               >
                 <input
@@ -484,7 +518,13 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 <span>{label}</span>
               </label>
             ))}
-            <label className="flex items-center gap-2 rounded-xl border border-slate-200/70 dark:border-slate-800 px-3 py-2 cursor-pointer">
+            <label
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer transition-colors ${
+                noCd
+                  ? "border-blue-500/60 bg-blue-50/70 text-blue-700 dark:border-blue-500/50 dark:bg-blue-500/15 dark:text-blue-200"
+                  : "border-slate-200/70 dark:border-[#2e2e33] hover:bg-slate-50 dark:hover:bg-neutral-800/60"
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={noCd}
@@ -496,11 +536,151 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
               <span>全局无 CD</span>
             </label>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[12.5px]">
+
+          {/* Damage Ratio & Speed Ratio Controls */}
+          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-[#2a2a2e] grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Damage Ratio */}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 dark:border-[#2e2e33] dark:bg-[#151518] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-800 dark:text-[#f3f3f5]">
+                  <Flame className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span>伤害倍率</span>
+                  <span className="text-[11px] font-normal text-slate-400 dark:text-[#71717a]">(0.1 ~ 20.0)</span>
+                </div>
+                <Badge tone={Math.abs((combat.damageRatio ?? 1) - 1) > 0.01 ? "amber" : "neutral"} className="font-mono tabular-nums">
+                  {formatRatio(combat.damageRatio ?? 1.0)}x
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="range"
+                  min={0.1}
+                  max={20.0}
+                  step={0.1}
+                  value={clampRatio(Number(combat.damageRatio ?? 1.0), 0.1, 20.0, 1.0)}
+                  onChange={(e) => {
+                    const v = clampRatio(parseFloat(e.target.value), 0.1, 20.0, 1.0);
+                    setCombat((c: any) => ({ ...c, damageRatio: v }));
+                    setDamageRatioInput(formatRatio(v));
+                  }}
+                  onPointerUp={(e) => commitDamageRatio(parseFloat((e.target as HTMLInputElement).value))}
+                  onKeyUp={(e) => {
+                    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) {
+                      commitDamageRatio(parseFloat((e.target as HTMLInputElement).value));
+                    }
+                  }}
+                  className="flex-1 h-1.5 cursor-pointer"
+                />
+                <Input
+                  type="number"
+                  min={0.1}
+                  max={20.0}
+                  step={0.1}
+                  value={damageRatioInput}
+                  onChange={(e) => setDamageRatioInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitDamageRatio(parseFloat(damageRatioInput));
+                  }}
+                  className="w-16 h-[30px] px-2 text-center font-mono text-[12px] tabular-nums"
+                />
+                <Btn size="sm" onClick={() => commitDamageRatio(parseFloat(damageRatioInput))}>
+                  应用
+                </Btn>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DAMAGE_PRESETS.map((preset) => {
+                  const active = Math.abs((combat.damageRatio ?? 1.0) - preset) < 0.01;
+                  return (
+                    <button
+                      key={preset}
+                      onClick={() => commitDamageRatio(preset)}
+                      className={`rounded-lg px-2.5 py-1 text-[11.5px] font-mono font-medium transition-colors ${
+                        active
+                          ? "bg-blue-600 text-white shadow-sm"
+                          : "bg-white text-slate-600 border border-slate-200/90 hover:bg-slate-100 dark:bg-[#242428] dark:text-[#d4d4d8] dark:border-[#34343a] dark:hover:bg-[#2f2f35]"
+                      }`}
+                    >
+                      {preset}x
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Speed Ratio */}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 dark:border-[#2e2e33] dark:bg-[#151518] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-800 dark:text-[#f3f3f5]">
+                  <Gauge className="h-4 w-4 text-blue-500 shrink-0" />
+                  <span>移速倍率</span>
+                  <span className="text-[11px] font-normal text-slate-400 dark:text-[#71717a]">(0.2 ~ 5.0)</span>
+                </div>
+                <Badge tone={Math.abs((combat.speedRatio ?? 1) - 1) > 0.01 ? "blue" : "neutral"} className="font-mono tabular-nums">
+                  {formatRatio(combat.speedRatio ?? 1.0)}x
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="range"
+                  min={0.2}
+                  max={5.0}
+                  step={0.1}
+                  value={clampRatio(Number(combat.speedRatio ?? 1.0), 0.2, 5.0, 1.0)}
+                  onChange={(e) => {
+                    const v = clampRatio(parseFloat(e.target.value), 0.2, 5.0, 1.0);
+                    setCombat((c: any) => ({ ...c, speedRatio: v }));
+                    setSpeedRatioInput(formatRatio(v));
+                  }}
+                  onPointerUp={(e) => commitSpeedRatio(parseFloat((e.target as HTMLInputElement).value))}
+                  onKeyUp={(e) => {
+                    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) {
+                      commitSpeedRatio(parseFloat((e.target as HTMLInputElement).value));
+                    }
+                  }}
+                  className="flex-1 h-1.5 cursor-pointer"
+                />
+                <Input
+                  type="number"
+                  min={0.2}
+                  max={5.0}
+                  step={0.1}
+                  value={speedRatioInput}
+                  onChange={(e) => setSpeedRatioInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitSpeedRatio(parseFloat(speedRatioInput));
+                  }}
+                  className="w-16 h-[30px] px-2 text-center font-mono text-[12px] tabular-nums"
+                />
+                <Btn size="sm" onClick={() => commitSpeedRatio(parseFloat(speedRatioInput))}>
+                  应用
+                </Btn>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SPEED_PRESETS.map((preset) => {
+                  const active = Math.abs((combat.speedRatio ?? 1.0) - preset) < 0.01;
+                  return (
+                    <button
+                      key={preset}
+                      onClick={() => commitSpeedRatio(preset)}
+                      className={`rounded-lg px-2.5 py-1 text-[11.5px] font-mono font-medium transition-colors ${
+                        active
+                          ? "bg-blue-600 text-white shadow-sm"
+                          : "bg-white text-slate-600 border border-slate-200/90 hover:bg-slate-100 dark:bg-[#242428] dark:text-[#d4d4d8] dark:border-[#34343a] dark:hover:bg-[#2f2f35]"
+                      }`}
+                    >
+                      {preset}x
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#2a2a2e] flex flex-wrap items-center gap-3 text-[12.5px]">
             <Btn onClick={() => sendRaw("server: clear_cd")}>立即清 CD</Btn>
             <Btn variant="danger" onClick={() => sendRaw("server: suicide")}>自杀测试</Btn>
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
-            <span>时间快进(秒):</span>
+            <div className="h-4 w-px bg-slate-200 dark:bg-[#2e2e33]" />
+            <span className="text-slate-600 dark:text-[#a1a1aa]">时间快进(秒):</span>
             <Input value={ffSec} onChange={(e) => setFfSec(e.target.value)} className="w-24 py-1" />
             <Btn
               onClick={async () => {
@@ -560,7 +740,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
             <Input placeholder="筛选 NPC..." value={npcFilter} onChange={(e) => setNpcFilter(e.target.value)} className="mb-2 py-1" />
             <div className="flex-1 overflow-y-auto space-y-1">
               {npcs.map((n) => (
-                <div key={n.rid} className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-[12px]">
+                <div key={n.rid} className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-neutral-800/60 text-[12px]">
                   <button
                     onClick={async () => {
                       const d = await api.invoke<any>("qagm_npc_detail", {
@@ -584,10 +764,10 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 </div>
               ))}
               {entities.length > 0 && (
-                <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="text-[11px] font-semibold text-slate-400 mb-1">附近实体 ({entities.length})</div>
+                <div className="pt-2 mt-2 border-t border-slate-100 dark:border-[#2a2a2e]">
+                  <div className="text-[11px] font-semibold text-slate-400 dark:text-[#71717a] mb-1">附近实体 ({entities.length})</div>
                   {entities.map((e) => (
-                    <div key={e.rid} className="text-[11.5px] text-slate-500 py-0.5">
+                    <div key={e.rid} className="text-[11.5px] text-slate-500 dark:text-[#a1a1aa] py-0.5">
                       {e.name} (TID {e.tid} · 阶段 {e.stage} · {e.distance}m)
                     </div>
                   ))}
@@ -702,7 +882,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
             <Btn size="sm" variant="danger" onClick={() => sendRaw(`server: quest_reset ${questId}`)}>重置</Btn>
             {cutscene?.playing && <Badge tone="amber">演出播放中: {cutscene.names}</Badge>}
           </div>
-          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b]">
             {missions.map((m, idx) => (
               <div key={idx} className="flex items-center gap-2 py-1.5 text-[12px]">
                 <Badge tone={m.trk ? "blue" : "neutral"}>{m.st}</Badge>
@@ -761,7 +941,7 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
             />
             <div className="flex-1 overflow-y-auto text-[12px] space-y-1">
               {llmItems.map((v, i) => (
-                <div key={i} className="text-slate-600 dark:text-slate-300">
+                <div key={i} className="text-slate-600 dark:text-neutral-300">
                   [{v.timestamp}] <span className="font-semibold">{v.sourceName}</span> → {v.targetName} ({v.actionType}) {v.content}
                 </div>
               ))}

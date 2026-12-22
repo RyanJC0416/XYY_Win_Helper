@@ -22,50 +22,59 @@ export default function ExporterPage() {
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 
   useEffect(() => {
-    const unlistenPromise = api.listen<any>("exporter://event", (ev) => {
-      const p = ev.payload;
-      if (p.type === "scan") {
-        setScanning(false);
-        if (p.ok) {
-          setScan(p.data);
-          const initExp: Record<string, boolean> = {};
-          for (const wb of p.data.workbooks || []) {
-            if (wb.checked_out) initExp[wb.path] = true;
+    let alive = true;
+    let unlisten: (() => void) | null = null;
+    (async () => {
+      const fn = await api.listen<any>("exporter://event", (ev) => {
+        const p = ev.payload;
+        if (p.type === "scan") {
+          setScanning(false);
+          if (p.ok) {
+            setScan(p.data);
+            const initExp: Record<string, boolean> = {};
+            for (const wb of p.data.workbooks || []) {
+              if (wb.checked_out) initExp[wb.path] = true;
+            }
+            setExpanded((prev) => ({ ...initExp, ...prev }));
+          } else {
+            setToast({ ok: false, msg: p.error });
           }
-          setExpanded((prev) => ({ ...initExp, ...prev }));
-        } else {
-          setToast({ ok: false, msg: p.error });
+        } else if (p.type === "log") {
+          setLogs((prev) => [...prev.slice(-1500), p.line]);
+        } else if (p.type === "watch_state") {
+          setWatchState(p.state);
+        } else if (p.type === "watch_diags") {
+          setDiags(p.diags || []);
+        } else if (p.type === "pipeline_done" || p.type === "bintools_done") {
+          setRunning(false);
+          if (p.ok) {
+            const d = p.data;
+            const nextDiags: any[] = [];
+            for (const f of d.fatal_errors || []) nextDiags.push({ category: "致命错误", table_name: "BinTools", detail: f, is_error: true });
+            const bt = d.bintools || d;
+            for (const e of bt.check_error_details || []) nextDiags.push({ category: "校验错误", table_name: "表检查", detail: e, is_error: true });
+            for (const w of bt.warnings || []) nextDiags.push({ category: "警告", table_name: "表检查", detail: w, is_error: false });
+            setDiags(nextDiags);
+            setToast({
+              ok: !!d.success,
+              msg: d.success ? `导表成功（耗时 ${(d.elapsed ?? 0).toFixed(1)}s）` : `导表失败，共 ${nextDiags.filter((x) => x.is_error).length} 条错误`,
+            });
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
         }
-      } else if (p.type === "log") {
-        setLogs((prev) => [...prev.slice(-1500), p.line]);
-      } else if (p.type === "watch_state") {
-        setWatchState(p.state);
-      } else if (p.type === "watch_diags") {
-        setDiags(p.diags || []);
-      } else if (p.type === "pipeline_done" || p.type === "bintools_done") {
-        setRunning(false);
-        if (p.ok) {
-          const d = p.data;
-          const nextDiags: any[] = [];
-          for (const f of d.fatal_errors || []) nextDiags.push({ category: "致命错误", table_name: "BinTools", detail: f, is_error: true });
-          const bt = d.bintools || d;
-          for (const e of bt.check_error_details || []) nextDiags.push({ category: "校验错误", table_name: "表检查", detail: e, is_error: true });
-          for (const w of bt.warnings || []) nextDiags.push({ category: "警告", table_name: "表检查", detail: w, is_error: false });
-          setDiags(nextDiags);
-          setToast({
-            ok: !!d.success,
-            msg: d.success ? `导表成功（耗时 ${(d.elapsed ?? 0).toFixed(1)}s）` : `导表失败，共 ${nextDiags.filter((x) => x.is_error).length} 条错误`,
-          });
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
+      });
+      if (!alive) {
+        fn();
+        return;
       }
-    });
-
-    setScanning(true);
-    api.invoke("exporter_scan");
+      unlisten = fn;
+      setScanning(true);
+      api.invoke("exporter_scan");
+    })();
     return () => {
-      unlistenPromise.then((u) => u());
+      alive = false;
+      unlisten?.();
     };
   }, []);
 
@@ -152,7 +161,7 @@ export default function ExporterPage() {
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
       {/* Watch & Options Bar */}
-      <Card>
+      <Card className="shrink-0">
         <div className="flex flex-wrap items-center gap-3 text-[12.5px]">
           <div className="flex items-center gap-2">
             <Eye className="h-4 w-4 text-blue-600" />
@@ -184,13 +193,13 @@ export default function ExporterPage() {
               </>
             )}
           </div>
-          <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
+          <div className="h-4 w-px bg-slate-200 dark:bg-[#2e2e33]" />
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500">目标 CL:</span>
+            <span className="text-slate-500 dark:text-[#a1a1aa]">目标 CL:</span>
             <Input value={checkoutCl} onChange={(e) => setCheckoutCl(e.target.value)} className="w-24 py-1 text-[12px]" />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500">CL 描述:</span>
+            <span className="text-slate-500 dark:text-[#a1a1aa]">CL 描述:</span>
             <Input value={clDesc} onChange={(e) => setClDesc(e.target.value)} className="w-44 py-1 text-[12px]" />
           </div>
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -204,9 +213,9 @@ export default function ExporterPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-[380px]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-[240px]">
         {/* Workbook Tree */}
-        <Card className="flex flex-col min-h-0">
+        <Card className="flex flex-col min-h-0 overflow-hidden">
           <SectionHeader
             title="大表与切页选择"
             subtitle={`共 ${filteredWorkbooks.length} 份大表`}
@@ -234,13 +243,13 @@ export default function ExporterPage() {
               const isOpen = !!expanded[wb.path];
               const selCount = (selected[wb.path] || []).length;
               return (
-                <div key={wb.path} className="rounded-xl border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                <div key={wb.path} className="shrink-0 rounded-xl border border-slate-200/70 dark:border-[#2e2e33] overflow-hidden">
                   <div
                     onClick={() => setExpanded((p) => ({ ...p, [wb.path]: !isOpen }))}
-                    className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800/70"
+                    className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70 dark:bg-[#161619] cursor-pointer hover:bg-slate-100/80 dark:hover:bg-[#242429]"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
-                      {isOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
+                      {isOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-[#71717a]" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-[#71717a]" />}
                       <span className="text-[12.5px] font-medium truncate">{wb.name}</span>
                       {wb.checked_out_cl && <Badge tone="blue">CL {wb.checked_out_cl}</Badge>}
                     </div>
@@ -249,8 +258,8 @@ export default function ExporterPage() {
                     </Badge>
                   </div>
                   {isOpen && (
-                    <div className="p-2.5 space-y-1 bg-white dark:bg-[#151a23]">
-                      <div className="flex items-center gap-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800">
+                    <div className="p-2.5 space-y-1 bg-white dark:bg-[#1e1e21]">
+                      <div className="flex items-center gap-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-[#2a2a2e]">
                         <Btn
                           size="sm"
                           variant="ghost"
@@ -271,7 +280,7 @@ export default function ExporterPage() {
                         return (
                           <label
                             key={sh.sheet_name}
-                            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer text-[12px]"
+                            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-slate-50 dark:hover:bg-neutral-800/60 cursor-pointer text-[12px]"
                           >
                             <span className="flex items-center gap-2 min-w-0">
                               <input
@@ -281,7 +290,7 @@ export default function ExporterPage() {
                               />
                               <span className="truncate font-medium">{sh.sheet_name}</span>
                             </span>
-                            <span className="font-mono text-[11px] text-slate-400 shrink-0">{sh.table_name}</span>
+                            <span className="font-mono text-[11px] text-slate-400 dark:text-[#71717a] shrink-0">{sh.table_name}</span>
                           </label>
                         );
                       })}
@@ -294,7 +303,7 @@ export default function ExporterPage() {
         </Card>
 
         {/* Diagnostics & Live Log */}
-        <Card className="flex flex-col min-h-0 gap-3">
+        <Card className="flex flex-col min-h-0 gap-3 overflow-hidden">
           <SectionHeader title="结构化校验诊断" subtitle={`${diags.length} 条`} />
           {diags.length > 0 ? (
             <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 shrink-0">
@@ -312,7 +321,7 @@ export default function ExporterPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 text-[12px] text-slate-400 shrink-0">
+            <div className="rounded-xl bg-slate-50 dark:bg-[#151518] dark:border dark:border-[#2a2a2e] px-3 py-2.5 text-[12px] text-slate-400 dark:text-[#71717a] shrink-0">
               暂无报错或警告，导表完成后会在此聚合展示
             </div>
           )}

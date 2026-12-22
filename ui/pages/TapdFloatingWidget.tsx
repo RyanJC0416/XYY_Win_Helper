@@ -3,7 +3,7 @@ import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { Pin, RefreshCw, Copy, Check, Play, ChevronUp, ChevronDown, X } from "lucide-react";
 import {
   api, copyToClipboard, formatTapdP4Text, isTapdDoing, isTapdDone, isTapdHold, tapdWebUrl,
-  type TapdItem, type TapdStatePayload,
+  type AppMeta, type TapdItem, type TapdStatePayload,
 } from "../api";
 import { Badge } from "../components/ui";
 
@@ -23,9 +23,16 @@ export default function TapdFloatingWidget() {
 
   useEffect(() => {
     load();
+    api.invoke<AppMeta>("get_app_meta").then((m) => {
+      document.documentElement.classList.toggle("dark", !!m.config.dark_mode);
+    }).catch(() => {});
     const u = api.listen("tapd://updated", () => load());
+    const uTheme = api.listen<boolean>("app://theme", (ev) => {
+      document.documentElement.classList.toggle("dark", !!ev.payload);
+    });
     return () => {
       u.then((f) => f());
+      uTheme.then((f) => f());
     };
   }, []);
 
@@ -54,7 +61,7 @@ export default function TapdFloatingWidget() {
   );
 
   return (
-    <div className="flex h-screen flex-col rounded-xl bg-white/95 dark:bg-[#141923]/95 text-slate-800 dark:text-slate-100 border border-slate-300/80 dark:border-slate-700 overflow-hidden shadow-xl">
+    <div className="flex h-screen flex-col bg-white dark:bg-[#18181a] text-slate-800 dark:text-[#f3f3f5] border border-slate-300/80 dark:border-[#2e2e33] overflow-hidden">
       {/* Draggable header */}
       <div
         data-tauri-drag-region
@@ -99,13 +106,13 @@ export default function TapdFloatingWidget() {
       </div>
 
       {!collapsed && (
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 flex flex-col">
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b] flex flex-col">
           {activeItems.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center p-6 text-center gap-1.5">
-              <div className="text-[13px] font-medium text-slate-500 dark:text-slate-300">
+              <div className="text-[13px] font-medium text-slate-500 dark:text-[#d4d4d8]">
                 {state?.authorized ? "暂无待办单据" : "尚未授权登录 TAPD"}
               </div>
-              <div className="text-[11.5px] text-slate-400">
+              <div className="text-[11.5px] text-slate-400 dark:text-[#71717a]">
                 {state?.authorized ? "点击右上角刷新同步最新单据" : "请在主窗口「TAPD 看板」中完成授权"}
               </div>
             </div>
@@ -113,7 +120,7 @@ export default function TapdFloatingWidget() {
             activeItems.map((it: TapdItem) => {
               const doing = isTapdDoing(it.status);
               return (
-                <div key={it.id} className="px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <div key={it.id} className="px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-neutral-800/60">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Badge tone={it.type === "bug" ? "red" : it.type === "task" ? "blue" : "purple"}>
@@ -121,7 +128,7 @@ export default function TapdFloatingWidget() {
                       </Badge>
                       <button
                         onClick={() => api.invoke("open_url", { url: tapdWebUrl(state?.config.workspace_id || "", it) })}
-                        className="text-left text-[12.5px] font-medium truncate hover:text-blue-600"
+                        className="text-left text-[12.5px] font-medium truncate hover:text-blue-600 dark:hover:text-blue-400"
                       >
                         {it.name}
                       </button>
@@ -133,7 +140,7 @@ export default function TapdFloatingWidget() {
                           setCopiedId(it.id);
                           setTimeout(() => setCopiedId(""), 1200);
                         }}
-                        className="rounded-md border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 text-[11px] hover:bg-slate-100 dark:hover:bg-slate-700"
+                        className="rounded-md border border-slate-200 dark:border-[#36363c] px-1.5 py-0.5 text-[11px] hover:bg-slate-100 dark:hover:bg-[#2a2a2f]"
                       >
                         {copiedId === it.id ? "已复制" : <Copy className="h-3 w-3 inline" />}
                       </button>

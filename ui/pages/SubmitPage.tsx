@@ -5,7 +5,15 @@ import {
 import { api, formatTapdP4Text, type TapdItem } from "../api";
 import { Badge, Btn, Card, EmptyState, Input, LogPanel, PageHeader, SectionHeader, Select, ToastBanner } from "../components/ui";
 
-export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[]; tapdWs: string }) {
+export default function SubmitPage({
+  tapdItems,
+  tapdWs,
+  onStreamingChange,
+}: {
+  tapdItems: TapdItem[];
+  tapdWs: string;
+  onStreamingChange?: (s: boolean) => void;
+}) {
   const [info, setInfo] = useState<any>(null);
   const [cls, setCls] = useState<any[]>([]);
   const [selectedCl, setSelectedCl] = useState("");
@@ -28,7 +36,12 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
   const [phase, setPhase] = useState("");
   const [checks, setChecks] = useState<any[]>([]);
   const [logs, setLogs] = useState<string[]>([]);
+  const [logExpanded, setLogExpanded] = useState(false);
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    onStreamingChange?.(streaming);
+  }, [streaming, onStreamingChange]);
 
   const refresh = () => {
     setBusy(true);
@@ -43,80 +56,93 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
   };
 
   useEffect(() => {
-    const unlistenPromise = api.listen<any>("submit://event", (ev) => {
-      const p = ev.payload;
-      if (p.type === "info") {
-        setBusy(false);
-        if (p.ok) {
-          setInfo(p.data);
-          setPreset((cur) => cur || p.data.reconcile_presets?.[0]?.name || "");
-        } else {
-          setToast({ ok: false, msg: p.error });
+    let alive = true;
+    let unlisten: (() => void) | null = null;
+    (async () => {
+      const fn = await api.listen<any>("submit://event", (ev) => {
+        const p = ev.payload;
+        if (p.type === "info") {
+          setBusy(false);
+          if (p.ok) {
+            setInfo(p.data);
+            setPreset((cur) => cur || p.data.reconcile_presets?.[0]?.name || "");
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "cls") {
+          setBusy(false);
+          if (p.ok) {
+            setCls(p.data || []);
+            setSelectedCl((cur) => {
+              const target = cur || p.data?.[0]?.cl || "";
+              if (target) api.invoke("submit_cl_detail", { cl: target });
+              return target;
+            });
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "detail") {
+          setBusy(false);
+          if (p.ok) {
+            setDetail(p.data);
+            setDescEdit(p.data.description || "");
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "action") {
+          setBusy(false);
+          if (p.ok) {
+            setToast({ ok: !!p.data.success, msg: p.data.message || p.data.error || `${p.label}完成` });
+            if (p.data.success && String(p.label || "").includes("Force Get")) {
+              setConflicts([]);
+            }
+            refresh();
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "reconcile_preview") {
+          setBusy(false);
+          if (p.ok) {
+            setReconcilePrev(p.data);
+            const init = new Set<number>();
+            (p.data.items || []).forEach((it: any, idx: number) => {
+              if (!it.is_binary_artifact) init.add(idx);
+            });
+            setReconcileSel(init);
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "log") {
+          setLogs((prev) => [...prev.slice(-1500), p.line]);
+        } else if (p.type === "phase") {
+          setPhase(p.phase || "");
+          setCanCancel(!!p.can_cancel);
+        } else if (p.type === "checks") {
+          setChecks([...(p.checks || []), ...(p.submits || [])]);
+        } else if (p.type === "sync_conflicts") {
+          setConflicts(p.conflicts || []);
+        } else if (p.type === "stream_done") {
+          setStreaming(false);
+          setBusy(false);
+          setCanCancel(false);
+          if (p.ok) {
+            setToast({ ok: !!p.data.success, msg: p.data.message || p.data.error || "执行完成" });
+            refresh();
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
         }
-      } else if (p.type === "cls") {
-        setBusy(false);
-        if (p.ok) {
-          setCls(p.data || []);
-          setSelectedCl((cur) => {
-            const target = cur || p.data?.[0]?.cl || "";
-            if (target) api.invoke("submit_cl_detail", { cl: target });
-            return target;
-          });
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
-      } else if (p.type === "detail") {
-        setBusy(false);
-        if (p.ok) {
-          setDetail(p.data);
-          setDescEdit(p.data.description || "");
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
-      } else if (p.type === "action") {
-        setBusy(false);
-        if (p.ok) {
-          setToast({ ok: !!p.data.success, msg: p.data.message || p.data.error || `${p.label}完成` });
-          refresh();
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
-      } else if (p.type === "reconcile_preview") {
-        setBusy(false);
-        if (p.ok) {
-          setReconcilePrev(p.data);
-          const init = new Set<number>();
-          (p.data.items || []).forEach((it: any, idx: number) => {
-            if (!it.is_binary_artifact) init.add(idx);
-          });
-          setReconcileSel(init);
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
-      } else if (p.type === "log") {
-        setLogs((prev) => [...prev.slice(-1500), p.line]);
-      } else if (p.type === "phase") {
-        setPhase(p.phase || "");
-        setCanCancel(!!p.can_cancel);
-      } else if (p.type === "checks") {
-        setChecks([...(p.checks || []), ...(p.submits || [])]);
-      } else if (p.type === "sync_conflicts") {
-        setConflicts(p.conflicts || []);
-      } else if (p.type === "stream_done") {
-        setStreaming(false);
-        setBusy(false);
-        setCanCancel(false);
-        if (p.ok) {
-          setToast({ ok: !!p.data.success, msg: p.data.message || p.data.error || "执行完成" });
-          refresh();
-        } else {
-          setToast({ ok: false, msg: p.error });
-        }
+      });
+      if (!alive) {
+        fn();
+        return;
       }
-    });
-    refresh();
+      unlisten = fn;
+      refresh();
+    })();
     return () => {
-      unlistenPromise.then((u) => u());
+      alive = false;
+      unlisten?.();
     };
   }, []);
 
@@ -154,7 +180,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
       {/* Sub-tabs */}
-      <div className="inline-flex rounded-xl bg-slate-200/70 dark:bg-slate-800/80 p-1 gap-1">
+      <div className="inline-flex shrink-0 rounded-xl bg-slate-200/70 dark:bg-[#18181a] dark:border dark:border-[#2a2a2e] p-1 gap-1 w-fit">
         {[
           { id: "cl", label: "CL 管理与提测/提交" },
           { id: "reconcile", label: "扫描未检出 (Reconcile)" },
@@ -165,8 +191,8 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
             onClick={() => setSubTab(t.id as any)}
             className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
               subTab === t.id
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-[#2c2c31] dark:text-[#f3f3f5]"
+                : "text-slate-600 hover:text-slate-900 dark:text-[#a1a1aa] dark:hover:text-[#f3f3f5]"
             }`}
           >
             {t.label}
@@ -175,9 +201,9 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
       </div>
 
       {subTab === "cl" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[380px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
           {/* Left: CL List */}
-          <Card className="lg:col-span-4 flex flex-col min-h-0">
+          <Card className="lg:col-span-4 flex flex-col min-h-0 overflow-hidden">
             <SectionHeader title="Pending CL 列表" subtitle={`${cls.length} 个`} />
             <div className="flex gap-1.5 mb-3 shrink-0">
               <Input
@@ -213,10 +239,10 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                   <div
                     key={c.cl}
                     onClick={() => selectCl(c.cl)}
-                    className={`rounded-xl border p-2.5 cursor-pointer transition-all ${
+                    className={`shrink-0 rounded-xl border p-2.5 cursor-pointer transition-all ${
                       active
                         ? "border-blue-500/70 bg-blue-50/70 dark:border-blue-500/60 dark:bg-blue-500/15"
-                        : "border-slate-200/70 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
+                        : "border-slate-200/70 hover:bg-slate-50 dark:border-[#2e2e33] dark:hover:bg-neutral-800/60"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -227,7 +253,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                         {c.unresolved_count > 0 && <Badge tone="red">{c.unresolved_count} 冲突</Badge>}
                       </div>
                     </div>
-                    <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                    <p className="mt-1 text-[11.5px] text-slate-500 dark:text-[#a1a1aa] line-clamp-2">
                       {c.description?.trim() || "（无描述）"}
                     </p>
                   </div>
@@ -237,7 +263,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
           </Card>
 
           {/* Right: CL Detail */}
-          <Card className="lg:col-span-8 flex flex-col min-h-0">
+          <Card className="lg:col-span-8 flex flex-col min-h-0 overflow-hidden">
             {detail ? (
               <>
                 <SectionHeader
@@ -278,10 +304,10 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                   rows={2}
                   value={descEdit}
                   onChange={(e) => setDescEdit(e.target.value)}
-                  className="mb-2.5 w-full rounded-xl border border-slate-200/90 bg-white p-2.5 text-[12.5px] focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900/70"
+                  className="mb-2.5 w-full shrink-0 rounded-xl border border-slate-200/90 bg-white p-2.5 text-[12.5px] focus:border-blue-500 focus:outline-none dark:border-[#2e2e33] dark:bg-[#141416] dark:text-[#f3f3f5]"
                 />
 
-                <div className="flex flex-wrap items-center gap-2 mb-3">
+                <div className="flex flex-wrap items-center gap-2 mb-3 shrink-0">
                   {detail.cl !== "default" && (
                     <Btn
                       size="sm"
@@ -371,7 +397,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                 </div>
 
                 {selectedFiles.size > 0 && (
-                  <div className="mb-2 flex items-center gap-2 rounded-xl bg-blue-50/70 dark:bg-blue-500/10 px-3 py-1.5 text-[12px]">
+                  <div className="mb-2 shrink-0 flex items-center gap-2 rounded-xl bg-blue-50/70 dark:bg-blue-500/10 px-3 py-1.5 text-[12px]">
                     <span className="font-medium">已选 {selectedFiles.size} 项</span>
                     <Input
                       placeholder="目标 CL 号"
@@ -410,13 +436,13 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                   </div>
                 )}
 
-                <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70 pr-1">
+                <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b] pr-1">
                   {detail.opened.map((f: any) => {
                     const checked = selectedFiles.has(f.depotFile);
                     return (
                       <label
                         key={f.depotFile}
-                        className="flex items-center gap-2 py-1.5 px-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded-lg cursor-pointer text-[12px]"
+                        className="flex items-center gap-2 py-1.5 px-1.5 hover:bg-slate-50 dark:hover:bg-neutral-800/50 rounded-lg cursor-pointer text-[12px]"
                       >
                         <input
                           type="checkbox"
@@ -435,7 +461,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                         </Badge>
                         {f.stale && <Badge tone="amber">过期 {f.haveRev}/{f.headRev}</Badge>}
                         {f.unresolved && <Badge tone="red">冲突</Badge>}
-                        <span className="font-mono text-[11.5px] truncate text-slate-700 dark:text-slate-300">
+                        <span className="font-mono text-[11.5px] truncate text-slate-700 dark:text-neutral-300">
                           {f.streamPath}
                         </span>
                       </label>
@@ -444,14 +470,14 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
                 </div>
               </>
             ) : (
-              <div className="m-auto text-[13px] text-slate-400">请在左侧选择一个 Pending CL</div>
+              <div className="m-auto text-[13px] text-slate-400 dark:text-[#71717a]">请在左侧选择一个 Pending CL</div>
             )}
           </Card>
         </div>
       )}
 
       {subTab === "reconcile" && (
-        <Card className="flex flex-1 flex-col min-h-0">
+        <Card className="flex flex-1 flex-col min-h-0 overflow-hidden">
           <SectionHeader
             icon={<FolderSearch className="h-4 w-4" />}
             title="扫描未检出变更 (Reconcile)"
@@ -495,7 +521,7 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
             )}
           </div>
           {reconcilePrev ? (
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b]">
               {reconcilePrev.items.length === 0 ? (
                 <EmptyState icon={<CheckCircle className="h-5 w-5 text-emerald-500" />} title="目录很干净，无未检出变更" />
               ) : (
@@ -531,14 +557,14 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
       )}
 
       {subTab === "sync" && (
-        <Card>
+        <Card className="shrink-0">
           <SectionHeader
             icon={<DownloadCloud className="h-4 w-4" />}
             title="同步拉新 (Sync)"
             subtitle="按预设流式拉新并自动识别冲突文件"
           />
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <Select value={preset} onChange={(e) => setPreset(e.target.value)}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={preset} onChange={(e) => setPreset(e.target.value)} className="min-w-[220px]">
               {(info?.reconcile_presets || []).map((p: any) => (
                 <option key={p.name} value={p.name}>{p.name}</option>
               ))}
@@ -555,24 +581,59 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
             >
               开始拉新
             </Btn>
+            <Btn
+              variant="danger"
+              disabled={streaming || !preset}
+              onClick={() => {
+                if (!window.confirm(`高危操作：将对「${preset}」直接执行 p4 sync -f 强制拉新并覆盖本地未检出的修改（不备份），确定继续？`)) {
+                  return;
+                }
+                setStreaming(true);
+                setLogs([]);
+                setConflicts([]);
+                api.invoke("submit_stream_op", { args: ["sync-paths", "--preset", preset, "--force"] });
+              }}
+            >
+              不备份直接强制拉新
+            </Btn>
             {conflicts.length > 0 && (
-              <Btn
-                variant="danger"
-                onClick={() => {
-                  setBusy(true);
-                  api.invoke("submit_files_action", {
-                    label: "Force Get",
-                    args: ["sync-force-files"],
-                    payload: conflicts,
-                  });
-                }}
-              >
-                备份并 Force Get ({conflicts.length})
-              </Btn>
+              <>
+                <div className="h-4 w-px bg-slate-200 dark:bg-[#2e2e33] mx-0.5" />
+                <Btn
+                  disabled={busy || streaming}
+                  onClick={() => {
+                    setBusy(true);
+                    api.invoke("submit_files_action", {
+                      label: "备份并 Force Get",
+                      args: ["sync-force-files"],
+                      payload: conflicts,
+                    });
+                  }}
+                >
+                  备份并 Force Get ({conflicts.length})
+                </Btn>
+                <Btn
+                  variant="danger"
+                  disabled={busy || streaming}
+                  onClick={() => {
+                    if (!window.confirm(`高危操作：将不备份直接强制覆盖这 ${conflicts.length} 个冲突文件，本地修改将丢失，确定继续？`)) {
+                      return;
+                    }
+                    setBusy(true);
+                    api.invoke("submit_files_action", {
+                      label: "不备份直接 Force Get",
+                      args: ["sync-force-files", "--no-backup"],
+                      payload: conflicts,
+                    });
+                  }}
+                >
+                  不备份直接 Force Get ({conflicts.length})
+                </Btn>
+              </>
             )}
           </div>
           {conflicts.length > 0 && (
-            <div className="max-h-56 overflow-y-auto space-y-1">
+            <div className="mt-3 max-h-44 overflow-y-auto space-y-1">
               {conflicts.map((c, idx) => (
                 <div key={idx} className="rounded-lg bg-amber-50/70 dark:bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800 dark:text-amber-300">
                   <span className="font-mono">{c.streamPath}</span> — {c.reason}
@@ -583,32 +644,41 @@ export default function SubmitPage({ tapdItems, tapdWs }: { tapdItems: TapdItem[
         </Card>
       )}
 
-      {(streaming || logs.length > 0 || checks.length > 0) && (
-        <Card>
+      {(subTab === "sync" || streaming || logs.length > 0 || checks.length > 0) && (
+        <Card className={subTab === "sync" ? "flex-1 min-h-[140px] flex flex-col overflow-hidden" : "shrink-0"}>
           <SectionHeader
             title={`执行进度${phase ? ` · ${phase}` : ""}`}
             right={
-              checks.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {checks.map((c, i) => (
-                    <Badge
-                      key={i}
-                      tone={
-                        c.status === "SUCCESS" || c.status === "PASSED"
-                          ? "green"
-                          : c.status === "FAILURE" || c.status === "FAILED"
-                            ? "red"
-                            : "blue"
-                      }
-                    >
-                      {c.check_name}: {c.status}
-                    </Badge>
-                  ))}
-                </div>
-              )
+              <div className="flex flex-wrap items-center gap-1.5">
+                {checks.map((c, i) => (
+                  <Badge
+                    key={i}
+                    tone={
+                      c.status === "SUCCESS" || c.status === "PASSED"
+                        ? "green"
+                        : c.status === "FAILURE" || c.status === "FAILED"
+                          ? "red"
+                          : "blue"
+                    }
+                  >
+                    {c.check_name}: {c.status}
+                  </Badge>
+                ))}
+                {subTab !== "sync" && (
+                  <Btn size="sm" variant="ghost" onClick={() => setLogExpanded((v) => !v)}>
+                    {logExpanded ? "收起日志" : "展开日志"}
+                  </Btn>
+                )}
+              </div>
             }
           />
-          <LogPanel title="SubmitTool 日志" lines={logs} onClear={() => setLogs([])} heightClass="h-36" />
+          <LogPanel
+            title="SubmitTool 日志"
+            lines={logs}
+            onClear={() => setLogs([])}
+            fill={subTab === "sync"}
+            heightClass={logExpanded ? "h-80" : "h-48"}
+          />
         </Card>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Settings, FolderOpen, Save, Search, RefreshCw, Moon, Sun } from "lucide-react";
 import { api, type AppConfig, type AppMeta, type ReleaseInfo } from "../api";
 import { Badge, Btn, Card, Input, PageHeader, SectionHeader, ToastBanner } from "../components/ui";
@@ -17,6 +17,10 @@ export default function SettingsPage({
   const [draft, setDraft] = useState<AppConfig>(meta.config);
   const [showPwd, setShowPwd] = useState(false);
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    setDraft((d) => (d.dark_mode === meta.config.dark_mode ? d : { ...d, dark_mode: meta.config.dark_mode }));
+  }, [meta.config.dark_mode]);
 
   const save = async () => {
     try {
@@ -55,7 +59,7 @@ export default function SettingsPage({
         />
         <div className="space-y-3 text-[12.5px]">
           <div className="flex items-center gap-2.5">
-            <span className="w-36 shrink-0 text-slate-500 dark:text-slate-400">Unity 工程目录</span>
+            <span className="w-36 shrink-0 text-slate-500 dark:text-[#a1a1aa]">Unity 工程目录</span>
             <Input
               className="flex-1 min-w-0 font-mono"
               placeholder={"例如 D:\\WorkSpace\\ProjectXYY\\client\\unity"}
@@ -74,7 +78,7 @@ export default function SettingsPage({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="w-36 shrink-0 text-slate-500 dark:text-slate-400">Unity.exe 路径</span>
+            <span className="w-36 shrink-0 text-slate-500 dark:text-[#a1a1aa]">Unity.exe 路径</span>
             <Input
               className="flex-1 min-w-0 font-mono"
               placeholder="留空自动探测 Unity Hub"
@@ -98,7 +102,7 @@ export default function SettingsPage({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="w-36 shrink-0 text-slate-500 dark:text-slate-400">打包版存储目录</span>
+            <span className="w-36 shrink-0 text-slate-500 dark:text-[#a1a1aa]">打包版存储目录</span>
             <Input
               className="flex-1 min-w-0 font-mono"
               placeholder={"留空默认存放在 %LOCALAPPDATA%\\XYY_Win_Helper\\ClientBuilds"}
@@ -117,7 +121,7 @@ export default function SettingsPage({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="w-36 shrink-0 text-slate-500 dark:text-slate-400">Python 路径 (可选)</span>
+            <span className="w-36 shrink-0 text-slate-500 dark:text-[#a1a1aa]">Python 路径 (可选)</span>
             <Input
               className="flex-1 min-w-0 font-mono"
               placeholder={"留空优先使用便携包内置 python\\python.exe 或系统 PATH"}
@@ -142,19 +146,19 @@ export default function SettingsPage({
         <SectionHeader title="Perforce 凭据" subtitle="留空自动读取系统 p4 set；填写密码将启用独立 P4TICKETS" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12.5px]">
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">P4PORT</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">P4PORT</div>
             <Input className="w-full font-mono" placeholder="例如 perforce.internal:1666" value={draft.p4_port} onChange={(e) => setDraft({ ...draft, p4_port: e.target.value })} />
           </div>
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">P4CLIENT</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">P4CLIENT</div>
             <Input className="w-full font-mono" placeholder="留空自动读取当前 Workspace" value={draft.p4_client} onChange={(e) => setDraft({ ...draft, p4_client: e.target.value })} />
           </div>
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">P4USER</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">P4USER</div>
             <Input className="w-full font-mono" placeholder="留空自动读取默认 P4 用户名" value={draft.p4_user} onChange={(e) => setDraft({ ...draft, p4_user: e.target.value })} />
           </div>
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">P4PASSWD</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">P4PASSWD</div>
             <div className="flex gap-2">
               <Input
                 type={showPwd ? "text" : "password"}
@@ -167,11 +171,11 @@ export default function SettingsPage({
             </div>
           </div>
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">p4.exe 路径 (可选)</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">p4.exe 路径 (可选)</div>
             <Input className="w-full font-mono" placeholder="留空自动探测 Perforce 安装目录" value={draft.p4_binary} onChange={(e) => setDraft({ ...draft, p4_binary: e.target.value })} />
           </div>
           <div>
-            <div className="text-slate-500 dark:text-slate-400 mb-1">默认 Pending CL</div>
+            <div className="text-slate-500 dark:text-[#a1a1aa] mb-1">默认 Pending CL</div>
             <Input className="w-full font-mono" placeholder="选填，例如 241248" value={draft.default_changelist} onChange={(e) => setDraft({ ...draft, default_changelist: e.target.value })} />
           </div>
         </div>
@@ -192,8 +196,8 @@ export default function SettingsPage({
               {draft.dark_mode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               {draft.dark_mode ? "切换浅色主题" : "切换深色主题"}
             </Btn>
-            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
-            <span className="text-slate-500 dark:text-slate-400">更新仓库</span>
+            <div className="h-5 w-px bg-slate-200 dark:bg-[#2e2e33]" />
+            <span className="text-slate-500 dark:text-[#a1a1aa]">更新仓库</span>
             <Input
               value={draft.github_repo}
               onChange={(e) => setDraft({ ...draft, github_repo: e.target.value })}
@@ -204,7 +208,7 @@ export default function SettingsPage({
             {updateInfo ? (
               <Badge tone="blue" dot>可更新至 v{updateInfo.version}</Badge>
             ) : (
-              <span className="text-[12px] text-slate-400">当前已是最新版本</span>
+              <span className="text-[12px] text-slate-400 dark:text-[#71717a]">当前已是最新版本</span>
             )}
             <Btn
               onClick={async () => {

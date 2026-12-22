@@ -20,7 +20,7 @@
   }
 
   body {
-    @apply bg-[#f4f6fa] text-slate-800 dark:bg-[#0e1117] dark:text-slate-100;
+    @apply bg-[#f4f6fa] text-slate-800 dark:bg-[#111113] dark:text-[#f3f3f5];
   }
 
   button:focus:not(:focus-visible) {
@@ -29,6 +29,11 @@
   }
   button:focus-visible {
     @apply outline-none ring-2 ring-blue-500/40;
+  }
+
+  .dark select option {
+    background-color: #18181a;
+    color: #f3f3f5;
   }
 
   /* Sleek Fluent/Apple styled checkboxes (zero stark white boxes in Dark Mode) */
@@ -47,8 +52,8 @@
     transition: all 120ms ease;
   }
   .dark input[type="checkbox"] {
-    border-color: #475569;
-    background-color: #1e2532;
+    border-color: #3f3f46;
+    background-color: #18181a;
   }
   input[type="checkbox"]:hover {
     border-color: #3b82f6;
@@ -81,12 +86,19 @@
     transition: all 120ms ease;
   }
   .dark input[type="radio"] {
-    border-color: #475569;
-    background-color: #1e2532;
+    border-color: #3f3f46;
+    background-color: #18181a;
   }
   input[type="radio"]:checked {
     border-color: #2563eb;
     border-width: 4.5px;
+  }
+
+  input[type="range"] {
+    accent-color: #2563eb;
+  }
+  .dark input[type="range"] {
+    accent-color: #3b82f6;
   }
 }
 
@@ -99,10 +111,10 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-slate-300/80 dark:bg-slate-700/80;
+  @apply rounded-full bg-slate-300/80 dark:bg-[#3a3a40];
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-400 dark:bg-slate-600;
+  @apply bg-slate-400 dark:bg-[#52525b];
 }
 
 .tabular-nums {

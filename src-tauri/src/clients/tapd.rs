@@ -6,6 +6,7 @@ use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -98,7 +99,7 @@ pub fn load_config() -> TapdConfig {
     let path = tapd_data_dir().join("config.json");
     fs::read_to_string(path)
         .ok()
-        .and_then(|t| serde_json::from_str::<TapdConfig>(&t).ok())
+        .and_then(|t| serde_json::from_str::<TapdConfig>(t.trim_start_matches('\u{feff}')).ok())
         .unwrap_or_default()
 }
 
@@ -120,7 +121,7 @@ pub fn load_cache() -> TapdCache {
     let path = tapd_data_dir().join("data.json");
     fs::read_to_string(path)
         .ok()
-        .and_then(|t| serde_json::from_str::<TapdCache>(&t).ok())
+        .and_then(|t| serde_json::from_str::<TapdCache>(t.trim_start_matches('\u{feff}')).ok())
         .unwrap_or_default()
 }
 
@@ -652,18 +653,105 @@ fn str_field(v: &Value, keys: &[&str]) -> String {
     String::new()
 }
 
+/// Pick a real TAPD project workspace ID from `get_user_participant_projects`,
+/// skipping organization/company roots (`category == "organization"` or `company_id`).
+/// Returns `Some(id)` when `current_ws` is empty or points to an organization root and
+/// a valid project exists; returns `None` when `current_ws` is already a valid project.
+pub fn pick_project_workspace(proj: &Value, current_ws: &str, company_id: &str) -> Option<String> {
+    let cur = current_ws.trim();
+    let comp = company_id.trim();
+    let rows = extract_rows(proj);
+
+    let mut cur_is_org = !cur.is_empty() && !comp.is_empty() && cur == comp;
+    let mut normal_project: Option<String> = None;
+    let mut any_project: Option<String> = None;
+    let mut any_non_org: Option<String> = None;
+
+    for row in &rows {
+        let inner = row.get("Workspace").unwrap_or(row);
+        let id = str_field(inner, &["id", "workspace_id"]);
+        if id.is_empty() {
+            continue;
+        }
+        let category = str_field(inner, &["category"]).to_ascii_lowercase();
+        let status = str_field(inner, &["status"]).to_ascii_lowercase();
+        let is_org = category == "organization" || (!comp.is_empty() && id == comp);
+
+        if !cur.is_empty() && id == cur {
+            if is_org {
+                cur_is_org = true;
+            } else {
+                // User already points to a valid non-organization project.
+                return None;
+            }
+        }
+        if is_org {
+            continue;
+        }
+        if category == "project" {
+            if status == "normal" && normal_project.is_none() {
+                normal_project = Some(id.clone());
+            }
+            if any_project.is_none() {
+                any_project = Some(id.clone());
+            }
+        }
+        if any_non_org.is_none() {
+            any_non_org = Some(id);
+        }
+    }
+
+    if !cur.is_empty() && !cur_is_org {
+        return None;
+    }
+    normal_project.or(any_project).or(any_non_org)
+}
+
+fn fetch_current_user_meta(cfg: &mut TapdConfig) -> (String, String) {
+    if let Ok(u) = call_mcp_tool(cfg, "get_current_user", json!({})) {
+        let nick = str_field(&u, &["nick"])
+            .or_if_empty(|| u.get("data").map(|d| str_field(d, &["nick"])).unwrap_or_default());
+        let company_id = str_field(&u, &["company_id"])
+            .or_if_empty(|| u.get("data").map(|d| str_field(d, &["company_id"])).unwrap_or_default());
+        return (nick, company_id);
+    }
+    (String::new(), String::new())
+}
+
+/// Explicitly detect and save the current user's TAPD nick and primary project workspace ID.
+pub fn detect_user_profile(cfg: &mut TapdConfig) -> Result<(), String> {
+    let (nick, company_id) = fetch_current_user_meta(cfg);
+    if !nick.is_empty() {
+        cfg.owner = nick;
+    }
+    let proj = call_mcp_tool(cfg, "get_user_participant_projects", json!({}))?;
+    if let Some(ws_id) = pick_project_workspace(&proj, "", &company_id) {
+        cfg.workspace_id = ws_id;
+    }
+    save_config(cfg);
+    if cfg.workspace_id.trim().is_empty() {
+        return Err("未检测到可访问的 TAPD 项目，请手动填写项目 ID".into());
+    }
+    Ok(())
+}
+
 /// Sync stories, tasks, and bugs from TAPD MCP and auto-detect workspace_id / owner when empty.
 pub fn fetch_all_workitems(cfg: &mut TapdConfig) -> Result<TapdCache, String> {
-    if cfg.workspace_id.trim().is_empty() {
+    let (detected_nick, company_id) = fetch_current_user_meta(cfg);
+
+    if cfg.owner.trim().is_empty() && !detected_nick.is_empty() {
+        cfg.owner = detected_nick;
+        save_config(cfg);
+    }
+
+    // Auto-detect when workspace_id is empty, or auto-heal if an earlier version saved the company/org root ID.
+    let ws_needs_resolve = cfg.workspace_id.trim().is_empty()
+        || (!company_id.is_empty() && cfg.workspace_id.trim() == company_id);
+    if ws_needs_resolve {
         if let Ok(proj) = call_mcp_tool(cfg, "get_user_participant_projects", json!({})) {
-            for row in extract_rows(&proj) {
-                let inner = row.get("Workspace").unwrap_or(&row);
-                let id = str_field(inner, &["id", "workspace_id"]);
-                if !id.is_empty() {
-                    cfg.workspace_id = id;
-                    save_config(cfg);
-                    break;
-                }
+            if let Some(ws_id) = pick_project_workspace(&proj, cfg.workspace_id.trim(), &company_id) {
+                cfg.workspace_id = ws_id;
+                save_config(cfg);
             }
         }
     }
@@ -671,90 +759,96 @@ pub fn fetch_all_workitems(cfg: &mut TapdConfig) -> Result<TapdCache, String> {
         return Err("请先在 TAPD 配置中填写项目 ID（workspace_id）".into());
     }
 
-    if cfg.owner.trim().is_empty() {
-        if let Ok(u) = call_mcp_tool(cfg, "get_current_user", json!({})) {
-            let nick = str_field(&u, &["nick"])
-                .or_if_empty(|| u.get("data").map(|d| str_field(d, &["nick"])).unwrap_or_default());
-            if !nick.is_empty() {
-                cfg.owner = nick;
-                save_config(cfg);
-            }
-        }
-    }
-
     let ws = cfg.workspace_id.trim().to_string();
     let owner_opt = cfg.owner.trim().to_string();
     let mut items = Vec::new();
+    let mut seen: HashSet<(String, String)> = HashSet::new();
 
     for (etype, wrap_key, our_type) in [
         ("stories", "Story", "story"),
         ("tasks", "Task", "task"),
     ] {
-        let mut opts = json!({
-            "entity_type": etype,
-            "fields": "id,name,status,owner,priority,begin,due,children_id",
-            "limit": 200
-        });
-        if !owner_opt.is_empty() {
-            opts["owner"] = Value::String(owner_opt.clone());
-        }
-        let val = call_mcp_tool(cfg, "get_stories_or_tasks", json!({ "workspace_id": ws, "options": opts }))?;
-        for row in extract_rows(&val) {
-            let obj = row.get(wrap_key).unwrap_or(&row);
-            let id = str_field(obj, &["id"]);
-            if id.is_empty() {
-                continue;
-            }
-            let item_owner = str_field(obj, &["owner"]);
-            if !owner_matches(&item_owner, &owner_opt) {
-                continue;
-            }
-            let children = str_field(obj, &["children_id"]);
-            let leaf = children.trim_matches(|c| c == '|' || c == ' ').is_empty();
-            items.push(TapdItem {
-                id,
-                item_type: our_type.to_string(),
-                name: str_field(obj, &["name"]),
-                status: str_field(obj, &["status"]),
-                owner: item_owner,
-                due: str_field(obj, &["due"]),
-                begin: str_field(obj, &["begin"]),
-                priority: str_field(obj, &["priority"]),
-                leaf,
+        for page in 1..=5 {
+            let mut opts = json!({
+                "entity_type": etype,
+                "fields": "id,name,status,owner,priority,begin,due,children_id",
+                "limit": 200,
+                "page": page
             });
+            if !owner_opt.is_empty() {
+                opts["owner"] = Value::String(owner_opt.clone());
+            }
+            let val = call_mcp_tool(cfg, "get_stories_or_tasks", json!({ "workspace_id": ws, "options": opts }))?;
+            let rows = extract_rows(&val);
+            let row_count = rows.len();
+            for row in rows {
+                let obj = row.get(wrap_key).unwrap_or(&row);
+                let id = str_field(obj, &["id"]);
+                if id.is_empty() || !seen.insert((our_type.to_string(), id.clone())) {
+                    continue;
+                }
+                let item_owner = str_field(obj, &["owner"]);
+                if !owner_matches(&item_owner, &owner_opt) {
+                    continue;
+                }
+                let children = str_field(obj, &["children_id"]);
+                let leaf = children.trim_matches(|c| c == '|' || c == ' ').is_empty();
+                items.push(TapdItem {
+                    id,
+                    item_type: our_type.to_string(),
+                    name: str_field(obj, &["name"]),
+                    status: str_field(obj, &["status"]),
+                    owner: item_owner,
+                    due: str_field(obj, &["due"]),
+                    begin: str_field(obj, &["begin"]),
+                    priority: str_field(obj, &["priority"]),
+                    leaf,
+                });
+            }
+            if row_count < 200 {
+                break;
+            }
         }
     }
 
-    // Bugs
-    let mut bug_opts = json!({
-        "fields": "id,title,status,current_owner,priority_label,priority,severity,deadline",
-        "limit": 200
-    });
-    if !owner_opt.is_empty() {
-        bug_opts["current_owner"] = Value::String(owner_opt.clone());
-    }
-    let bugs_val = call_mcp_tool(cfg, "get_bug", json!({ "workspace_id": ws, "options": bug_opts }))?;
-    for row in extract_rows(&bugs_val) {
-        let obj = row.get("Bug").unwrap_or(&row);
-        let id = str_field(obj, &["id"]);
-        if id.is_empty() {
-            continue;
-        }
-        let item_owner = str_field(obj, &["current_owner", "owner"]);
-        if !owner_matches(&item_owner, &owner_opt) {
-            continue;
-        }
-        items.push(TapdItem {
-            id,
-            item_type: "bug".to_string(),
-            name: str_field(obj, &["title", "name"]),
-            status: str_field(obj, &["status"]),
-            owner: item_owner,
-            due: str_field(obj, &["deadline", "due"]),
-            begin: String::new(),
-            priority: str_field(obj, &["priority_label", "severity", "priority"]),
-            leaf: true,
+    // Bugs (paginated)
+    for page in 1..=5 {
+        let mut bug_opts = json!({
+            "fields": "id,title,status,current_owner,priority_label,priority,severity,deadline",
+            "limit": 200,
+            "page": page
         });
+        if !owner_opt.is_empty() {
+            bug_opts["current_owner"] = Value::String(owner_opt.clone());
+        }
+        let bugs_val = call_mcp_tool(cfg, "get_bug", json!({ "workspace_id": ws, "options": bug_opts }))?;
+        let rows = extract_rows(&bugs_val);
+        let row_count = rows.len();
+        for row in rows {
+            let obj = row.get("Bug").unwrap_or(&row);
+            let id = str_field(obj, &["id"]);
+            if id.is_empty() || !seen.insert(("bug".to_string(), id.clone())) {
+                continue;
+            }
+            let item_owner = str_field(obj, &["current_owner", "owner"]);
+            if !owner_matches(&item_owner, &owner_opt) {
+                continue;
+            }
+            items.push(TapdItem {
+                id,
+                item_type: "bug".to_string(),
+                name: str_field(obj, &["title", "name"]),
+                status: str_field(obj, &["status"]),
+                owner: item_owner,
+                due: str_field(obj, &["deadline", "due"]),
+                begin: String::new(),
+                priority: str_field(obj, &["priority_label", "severity", "priority"]),
+                leaf: true,
+            });
+        }
+        if row_count < 200 {
+            break;
+        }
     }
 
     let cache = TapdCache {
@@ -838,5 +932,23 @@ mod tests {
         assert!(owner_matches("alice;bob", "Bob"));
         assert!(!owner_matches("alice;charlie", "bob"));
         assert!(owner_matches("alice", ""));
+    }
+
+    #[test]
+    fn pick_project_skips_organization_root() {
+        let payload = json!({
+            "status": 1,
+            "data": [
+                { "Workspace": { "id": "10000001", "name": "DemoOrg", "category": "organization", "status": "normal" } },
+                { "Workspace": { "id": "20000002", "name": "DemoGame", "category": "project", "status": "normal" } },
+                { "Workspace": { "id": "20000003", "name": "SideProj", "category": "project", "status": "normal" } }
+            ]
+        });
+        // Empty workspace -> picks first real project, skipping organization
+        assert_eq!(pick_project_workspace(&payload, "", "10000001"), Some("20000002".into()));
+        // Saved organization ID -> auto-heals to first real project
+        assert_eq!(pick_project_workspace(&payload, "10000001", "10000001"), Some("20000002".into()));
+        // Valid custom project -> preserved (None = keep current)
+        assert_eq!(pick_project_workspace(&payload, "20000003", "10000001"), None);
     }
 }

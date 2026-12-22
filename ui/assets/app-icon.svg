@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Deep Carved Obsidian-Jade Background -->
+    <linearGradient id="bgGrad" x1="0.1" y1="0.02" x2="0.9" y2="0.98">
+      <stop offset="0%" stop-color="#0e2027" />
+      <stop offset="42%" stop-color="#0b1a20" />
+      <stop offset="100%" stop-color="#050b0e" />
+    </linearGradient>
+
+    <!-- Top Specular Jade Sheen -->
+    <linearGradient id="topSheen" x1="0.5" y1="0" x2="0.5" y2="0.45">
+      <stop offset="0%" stop-color="#7ee8d8" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#7ee8d8" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Central Celadon Spirit-Qi Luminescence -->
+    <radialGradient id="coreGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#3bf0d8" stop-opacity="0.32" />
+      <stop offset="48%" stop-color="#127572" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#060f13" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Subtle Warm Gold Glow behind Guard -->
+    <radialGradient id="guardGlow" cx="50%" cy="66%" r="30%">
+      <stop offset="0%" stop-color="#f5c96b" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#f5c96b" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Burnished Antique Gold Gradients -->
+    <linearGradient id="goldRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbe7ae" />
+      <stop offset="30%" stop-color="#dba344" />
+      <stop offset="68%" stop-color="#96661d" />
+      <stop offset="100%" stop-color="#f2cf7e" />
+    </linearGradient>
+
+    <linearGradient id="goldTopFacet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c99338" />
+      <stop offset="30%" stop-color="#fae29e" />
+      <stop offset="50%" stop-color="#fff8dc" />
+      <stop offset="70%" stop-color="#f0c365" />
+      <stop offset="100%" stop-color="#b57d24" />
+    </linearGradient>
+
+    <linearGradient id="goldBotFacet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c5114" />
+      <stop offset="50%" stop-color="#c99133" />
+      <stop offset="100%" stop-color="#6b4410" />
+    </linearGradient>
+
+    <linearGradient id="goldVert" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff3c6" />
+      <stop offset="45%" stop-color="#e1ac48" />
+      <stop offset="100%" stop-color="#875815" />
+    </linearGradient>
+
+    <!-- Luminous Jade Spirit Array Ring -->
+    <linearGradient id="jadeRing" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0%" stop-color="#b2f7e8" />
+      <stop offset="35%" stop-color="#2dd4bf" />
+      <stop offset="68%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#67f3de" />
+    </linearGradient>
+
+    <!-- Slender Celestial Sword Left Facet -->
+    <linearGradient id="bladeLeft" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="22%" stop-color="#d8fdf6" />
+      <stop offset="68%" stop-color="#5eead4" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+
+    <!-- Slender Celestial Sword Right Facet -->
+    <linearGradient id="bladeRight" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#9ff7e8" />
+      <stop offset="30%" stop-color="#25c4b0" />
+      <stop offset="78%" stop-color="#0e6e68" />
+      <stop offset="100%" stop-color="#0a4946" />
+    </linearGradient>
+
+    <!-- Spirit Pearl Gem -->
+    <radialGradient id="gemGrad" cx="36%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="35%" stop-color="#6cf5e0" />
+      <stop offset="76%" stop-color="#0d9488" />
+      <stop offset="100%" stop-color="#073635" />
+    </radialGradient>
+
+    <!-- Flowing Spirit-Qi Ribbon -->
+    <linearGradient id="qiRibbon" x1="0" y1="0.5" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0" />
+      <stop offset="25%" stop-color="#67f3de" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#ecfeff" stop-opacity="0.92" />
+      <stop offset="75%" stop-color="#67f3de" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="cloudBack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.14" />
+      <stop offset="50%" stop-color="#99f6e4" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.08" />
+    </linearGradient>
+
+    <!-- Filters -->
+    <filter id="jadeGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="bladeHalo" x="-45%" y="-20%" width="190%" height="140%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feColorMatrix in="blur" type="matrix"
+        values="0 0 0 0 0.25
+                0 0 0 0 0.94
+                0 0 0 0 0.84
+                0 0 0 0.62 0" result="coloredBlur" />
+      <feMerge>
+        <feMergeNode in="coloredBlur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="dropShadow" x="-25%" y="-20%" width="150%" height="145%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#000000" flood-opacity="0.58" />
+    </filter>
+
+    <clipPath id="squircleClip">
+      <rect x="18" y="18" width="476" height="476" rx="110" ry="110" />
+    </clipPath>
+  </defs>
+
+  <!-- Main Squircle Body -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="18" y="18" width="476" height="476" fill="url(#bgGrad)" />
+    <rect x="18" y="18" width="476" height="476" fill="url(#topSheen)" />
+    <rect x="18" y="18" width="476" height="476" fill="url(#coreGlow)" />
+    <rect x="18" y="18" width="476" height="476" fill="url(#guardGlow)" />
+
+    <!-- Layered Ink-Wash Distant Peaks (水墨远山) -->
+    <path d="M 18 432 Q 112 378 192 418 Q 256 388 320 418 Q 400 378 494 432 L 494 494 L 18 494 Z"
+          fill="#061217" opacity="0.72" />
+    <path d="M 18 456 Q 136 416 256 440 Q 376 416 494 456 L 494 494 L 18 494 Z"
+          fill="#03090c" opacity="0.88" />
+
+    <!-- Inner Carved Jade Hairline -->
+    <rect x="33" y="33" width="446" height="446" rx="96" ry="96"
+          fill="none" stroke="#5eead4" stroke-width="1.4" opacity="0.2" />
+
+    <!-- Spirit-Array Outer Dashed Gold Compass (灵枢阵盘) -->
+    <circle cx="256" cy="246" r="175" fill="none" stroke="url(#goldRim)"
+            stroke-width="2" stroke-dasharray="30 14 6 14" opacity="0.46" />
+
+    <!-- Subtle Bagua Octagon Wireframe -->
+    <polygon points="256,88 368,134 414,246 368,358 256,404 144,358 98,246 144,134"
+             fill="none" stroke="#5eead4" stroke-width="1.2" opacity="0.16" />
+
+    <!-- Main Luminous Celadon-Jade Halo Ring -->
+    <circle cx="256" cy="246" r="146" fill="none" stroke="url(#jadeRing)"
+            stroke-width="6.5" filter="url(#jadeGlow)" opacity="0.94" />
+
+    <!-- Inner Fine Antique Gold Circle -->
+    <circle cx="256" cy="246" r="129" fill="none" stroke="url(#goldRim)"
+            stroke-width="1.7" opacity="0.54" />
+
+    <!-- Left & Right Gold Compass Diamonds -->
+    <polygon points="98,246 110,236 122,246 110,256" fill="url(#goldVert)" opacity="0.96" />
+    <polygon points="390,246 402,236 414,246 402,256" fill="url(#goldVert)" opacity="0.96" />
+
+    <!-- Lower Diagonal Gold Ticks (cleanly separated from top stars) -->
+    <g stroke="url(#goldRim)" stroke-width="2.8" stroke-linecap="round" opacity="0.65">
+      <line x1="146" y1="356" x2="158" y2="344" />
+      <line x1="366" y1="356" x2="354" y2="344" />
+    </g>
+
+    <!-- Back Swirl of Spirit-Qi Cloud (passes behind the sword) -->
+    <path d="M 94 282 C 138 228, 206 226, 256 248 C 306 270, 374 268, 418 214
+             C 380 250, 316 254, 256 230 C 196 206, 134 214, 94 282 Z"
+          fill="url(#cloudBack)" />
+
+    <!-- Hero Centerpiece: Slender Celestial Flying Sword (青锋仙剑) -->
+    <g filter="url(#dropShadow)">
+      <!-- Glowing Slender Two-Facet Blade -->
+      <g filter="url(#bladeHalo)">
+        <!-- Left Luminous Facet -->
+        <polygon points="256,50 237,114 236,314 256,324" fill="url(#bladeLeft)" />
+        <!-- Right Carved Emerald Facet -->
+        <polygon points="256,50 275,114 276,314 256,324" fill="url(#bladeRight)" />
+      </g>
+
+      <!-- Crisp White Center Spine (剑脊) -->
+      <line x1="256" y1="58" x2="256" y2="312" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.92" />
+
+      <!-- Delicate Antique-Gold Sword Inscription Fuller (剑身金纹) -->
+      <line x1="256" y1="158" x2="256" y2="294" stroke="#f7dc92" stroke-width="2" stroke-linecap="round" opacity="0.9" />
+      <polygon points="256,136 260,145 256,154 252,145" fill="#fff5cc" />
+
+      <!-- Front Sweeping Spirit-Qi Ribbon (仙气绕剑，过剑身前侧) -->
+      <path d="M 118 286 C 168 312, 224 278, 256 266 C 292 252, 348 256, 394 284
+               C 348 268, 294 268, 256 282 C 218 296, 166 322, 118 286 Z"
+            fill="url(#qiRibbon)" filter="url(#jadeGlow)" opacity="0.92" />
+
+      <!-- Hilt Grip (束金剑柄) -->
+      <rect x="247" y="346" width="18" height="64" rx="4" fill="#102228" stroke="url(#goldVert)" stroke-width="2.4" />
+      <g stroke="url(#goldTopFacet)" stroke-width="3" stroke-linecap="round">
+        <line x1="248" y1="364" x2="264" y2="364" />
+        <line x1="248" y1="379" x2="264" y2="379" />
+        <line x1="248" y1="394" x2="264" y2="394" />
+      </g>
+
+      <!-- Antique Gold Ring Pommel (古风玉环首) -->
+      <circle cx="256" cy="431" r="18.5" fill="#0b181d" stroke="url(#goldVert)" stroke-width="6.5" />
+      <circle cx="256" cy="431" r="6" fill="url(#gemGrad)" />
+
+      <!-- Sculpted Upturned Swallow-Tail Cloud Guard (鎏金燕尾剑格 · 上切面) -->
+      <path d="M 172 304
+               C 192 310, 214 316, 232 315
+               L 256 303
+               L 280 315
+               C 298 316, 320 310, 340 304
+               C 326 326, 304 334, 282 337
+               L 256 346
+               L 230 337
+               C 208 334, 186 326, 172 304 Z"
+            fill="url(#goldTopFacet)" stroke="#6c4510" stroke-width="1.8" stroke-linejoin="round" />
+
+      <!-- Guard Lower Bevel Facet (下切面，增强金属雕塑感) -->
+      <path d="M 184 317
+               C 202 332, 222 338, 256 355
+               C 290 338, 310 332, 328 317
+               C 312 329, 294 334, 280 336
+               L 256 345
+               L 232 336
+               C 218 334, 200 329, 184 317 Z"
+            fill="url(#goldBotFacet)" />
+
+      <!-- Center Inlaid Celadon Spirit Pearl (灵枢玉珠) -->
+      <circle cx="256" cy="329" r="15.5" fill="url(#goldVert)" stroke="#6c4510" stroke-width="1.2" />
+      <circle cx="256" cy="329" r="11.5" fill="url(#gemGrad)" />
+      <circle cx="252" cy="325" r="3" fill="#ffffff" opacity="0.88" />
+    </g>
+
+    <!-- Cleanly Positioned Xianxia Spirit Starlight Motes (无重叠呼吸感) -->
+    <g fill="#fff2c2" opacity="0.94">
+      <path d="M 122 126 L 125.5 137 L 136.5 140.5 L 125.5 144 L 122 155 L 118.5 144 L 107.5 140.5 L 118.5 137 Z" />
+      <path d="M 390 128 L 392.8 137 L 401.8 139.8 L 392.8 142.6 L 390 151.6 L 387.2 142.6 L 378.2 139.8 L 387.2 137 Z" />
+    </g>
+    <g fill="#7ee8d8" opacity="0.82">
+      <circle cx="176" cy="100" r="3" />
+      <circle cx="336" cy="100" r="3" />
+      <circle cx="104" cy="194" r="2.6" />
+      <circle cx="408" cy="196" r="2.6" />
+    </g>
+  </g>
+
+  <!-- Flush Burnished Antique-Gold Outer Frame -->
+  <rect x="18" y="18" width="476" height="476" rx="110" ry="110"
+        fill="none" stroke="url(#goldRim)" stroke-width="5.5" opacity="0.92" />
+</svg>

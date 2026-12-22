@@ -271,22 +271,83 @@ pub fn detect_unity_editor_binary(unity_project: &str) -> Option<String> {
                 }
             }
         }
-        let hub_root = Path::new(r"C:\Program Files\Unity\Hub\Editor");
-        if !expected_ver.is_empty() {
-            let exact = hub_root.join(&expected_ver).join("Editor").join("Unity.exe");
-            if exact.is_file() {
-                return Some(exact.to_string_lossy().to_string());
+
+        // 1. Check Unity Hub registry (%APPDATA%\UnityHub\editors-v2.json & secondaryInstallPath.json)
+        let mut hub_roots: Vec<PathBuf> = vec![PathBuf::from(r"C:\Program Files\Unity\Hub\Editor")];
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            let hub_cfg_dir = PathBuf::from(&appdata).join("UnityHub");
+            let editors_v2 = hub_cfg_dir.join("editors-v2.json");
+            if let Ok(raw) = fs::read_to_string(&editors_v2) {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw.trim_start_matches('\u{feff}')) {
+                    if let Some(arr) = v.get("data").and_then(|d| d.as_array()) {
+                        let mut first_valid: Option<String> = None;
+                        for entry in arr {
+                            let ver = entry.get("version").and_then(|x| x.as_str()).unwrap_or("");
+                            let locs = entry.get("location").and_then(|x| x.as_array());
+                            if let Some(locs) = locs {
+                                for loc in locs {
+                                    if let Some(p_str) = loc.as_str() {
+                                        let p = Path::new(p_str);
+                                        if p.is_file() {
+                                            if !expected_ver.is_empty() && ver.eq_ignore_ascii_case(&expected_ver) {
+                                                return Some(p.to_string_lossy().to_string());
+                                            }
+                                            if first_valid.is_none() {
+                                                first_valid = Some(p.to_string_lossy().to_string());
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if let Some(found) = first_valid {
+                            // Keep searching hub roots only if an exact version match might exist there
+                            if expected_ver.is_empty() {
+                                return Some(found);
+                            }
+                            let exact_in_default = Path::new(r"C:\Program Files\Unity\Hub\Editor")
+                                .join(&expected_ver)
+                                .join("Editor")
+                                .join("Unity.exe");
+                            if exact_in_default.is_file() {
+                                return Some(exact_in_default.to_string_lossy().to_string());
+                            }
+                            return Some(found);
+                        }
+                    }
+                }
+            }
+            let sec_path = hub_cfg_dir.join("secondaryInstallPath.json");
+            if let Ok(raw) = fs::read_to_string(&sec_path) {
+                if let Ok(dir) = serde_json::from_str::<String>(raw.trim_start_matches('\u{feff}')) {
+                    let trimmed = dir.trim();
+                    if !trimmed.is_empty() {
+                        hub_roots.insert(0, PathBuf::from(trimmed));
+                    }
+                }
             }
         }
-        if let Ok(entries) = fs::read_dir(hub_root) {
-            let mut found: Vec<PathBuf> = entries
-                .flatten()
-                .map(|e| e.path().join("Editor").join("Unity.exe"))
-                .filter(|p| p.is_file())
-                .collect();
-            found.sort();
-            if let Some(last) = found.pop() {
-                return Some(last.to_string_lossy().to_string());
+
+        // 2. Scan Unity Hub editor roots (exact version first, then newest)
+        if !expected_ver.is_empty() {
+            for root in &hub_roots {
+                let exact = root.join(&expected_ver).join("Editor").join("Unity.exe");
+                if exact.is_file() {
+                    return Some(exact.to_string_lossy().to_string());
+                }
+            }
+        }
+        for root in &hub_roots {
+            if let Ok(entries) = fs::read_dir(root) {
+                let mut found: Vec<PathBuf> = entries
+                    .flatten()
+                    .map(|e| e.path().join("Editor").join("Unity.exe"))
+                    .filter(|p| p.is_file())
+                    .collect();
+                found.sort();
+                if let Some(last) = found.pop() {
+                    return Some(last.to_string_lossy().to_string());
+                }
             }
         }
         let fallback = Path::new(r"C:\Program Files\Unity\Editor\Unity.exe");

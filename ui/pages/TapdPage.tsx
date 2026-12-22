@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  KanbanSquare, RefreshCw, KeyRound, PictureInPicture2, Copy, ExternalLink, Play, Check,
+  KanbanSquare, RefreshCw, KeyRound, PictureInPicture2, Copy, ExternalLink, Play, Check, Sparkles,
 } from "lucide-react";
 import {
   api, copyToClipboard, formatShortTapdId, formatTapdP4Text, isTapdDoing, isTapdDone, isTapdHold,
@@ -51,6 +51,21 @@ export default function TapdPage({
       });
   }, [state, filter, search, today]);
 
+  const counts = useMemo(() => {
+    const base = (state.cache.items || []).filter(
+      (it) => !state.config.only_leaf || it.type !== "story" || it.leaf,
+    );
+    const active = base.filter((it) => !isTapdDone(it.status) && !isTapdHold(it.status));
+    return {
+      active: active.length,
+      story: active.filter((it) => it.type === "story").length,
+      task: active.filter((it) => it.type === "task").length,
+      bug: active.filter((it) => it.type === "bug").length,
+      overdue: active.filter((it) => !!it.due && it.due < today).length,
+      all: base.length,
+    };
+  }, [state.cache.items, state.config.only_leaf, today]);
+
   const updateConfig = async (patch: Partial<TapdStatePayload["config"]>) => {
     const nextCfg = { ...state.config, ...patch };
     onStateChange({ ...state, config: nextCfg });
@@ -62,7 +77,30 @@ export default function TapdPage({
     try {
       const next = await api.invoke<TapdStatePayload>("tapd_sync");
       onStateChange(next);
-      setToast({ ok: true, msg: `同步完成，共 ${next.cache.items.length} 条单据` });
+      if (next.cache.items.length === 0) {
+        setToast({
+          ok: false,
+          msg: `同步完成，但共 0 条单据；请确认项目 ID 非公司 ID、处理人为 TAPD 昵称，或点击「自动识别」`,
+        });
+      } else {
+        setToast({ ok: true, msg: `同步完成，共 ${next.cache.items.length} 条单据` });
+      }
+    } catch (e: any) {
+      setToast({ ok: false, msg: String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDetectProfile = async () => {
+    setBusy(true);
+    try {
+      const next = await api.invoke<TapdStatePayload>("tapd_detect_profile");
+      onStateChange(next);
+      setToast({
+        ok: true,
+        msg: `已识别项目 ${next.config.workspace_id} · 处理人 ${next.config.owner || "全部"}，同步 ${next.cache.items.length} 条单据`,
+      });
     } catch (e: any) {
       setToast({ ok: false, msg: String(e) });
     } finally {
@@ -123,23 +161,28 @@ export default function TapdPage({
 
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
 
-      <Card>
+      <Card className="shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-            <span className="text-slate-500">项目 ID</span>
+            <span className="text-slate-500 dark:text-[#a1a1aa]">项目 ID</span>
             <Input
               placeholder="留空自动识别"
               value={state.config.workspace_id}
               onChange={(e) => updateConfig({ workspace_id: e.target.value })}
               className="w-28 py-1"
             />
-            <span className="text-slate-500">处理人</span>
+            <span className="text-slate-500 dark:text-[#a1a1aa]">处理人</span>
             <Input
-              placeholder="留空自动识别"
+              placeholder="TAPD 昵称，留空自动识别"
               value={state.config.owner}
               onChange={(e) => updateConfig({ owner: e.target.value })}
-              className="w-32 py-1"
+              className="w-36 py-1"
             />
+            {state.authorized && (
+              <Btn size="sm" onClick={handleDetectProfile} disabled={busy} title="从 TAPD 账号自动识别真实项目 ID 与登录昵称并重新同步">
+                <Sparkles className="h-3.5 w-3.5" /> 自动识别
+              </Btn>
+            )}
             <label className="inline-flex items-center gap-1.5 cursor-pointer ml-1">
               <input
                 type="checkbox"
@@ -158,31 +201,40 @@ export default function TapdPage({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {[
-            { id: "active", label: "进行中" },
-            { id: "story", label: "需求" },
-            { id: "task", label: "任务" },
-            { id: "bug", label: "缺陷" },
-            { id: "overdue", label: "已逾期" },
-            { id: "all", label: "全部" },
-          ].map((f) => (
+          {(
+            [
+              { id: "active", label: "进行中", count: counts.active },
+              { id: "story", label: "需求", count: counts.story },
+              { id: "task", label: "任务", count: counts.task },
+              { id: "bug", label: "缺陷", count: counts.bug },
+              { id: "overdue", label: "已逾期", count: counts.overdue },
+              { id: "all", label: "全部", count: counts.all },
+            ] as { id: FilterKey; label: string; count: number }[]
+          ).map((f) => (
             <button
               key={f.id}
-              onClick={() => setFilter(f.id as FilterKey)}
-              className={`rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
+              onClick={() => setFilter(f.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
                 filter === f.id
                   ? "bg-blue-600 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-[#26262a] dark:text-[#d4d4d8] dark:hover:bg-[#323238]"
               }`}
             >
-              {f.label}
+              <span>{f.label}</span>
+              <span
+                className={`text-[11px] tabular-nums ${
+                  filter === f.id ? "text-blue-100" : "text-slate-400 dark:text-[#71717a]"
+                }`}
+              >
+                {f.count}
+              </span>
             </button>
           ))}
         </div>
       </Card>
 
-      <Card className="p-0 overflow-hidden flex-1 flex flex-col min-h-[260px]">
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 flex flex-col">
+      <Card className="p-0 overflow-hidden flex-1 flex flex-col min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-[#27272b] flex flex-col">
           {items.length === 0 ? (
             <EmptyState
               icon={<KanbanSquare className="h-5 w-5" />}
@@ -197,6 +249,10 @@ export default function TapdPage({
                   <Btn variant="primary" onClick={handleAuth} disabled={busy}>
                     <KeyRound className="h-3.5 w-3.5" /> 立即授权登录 TAPD
                   </Btn>
+                ) : state.cache.items.length === 0 ? (
+                  <Btn variant="primary" onClick={handleDetectProfile} disabled={busy}>
+                    <Sparkles className="h-3.5 w-3.5" /> 自动识别项目与处理人
+                  </Btn>
                 ) : undefined
               }
             />
@@ -207,7 +263,7 @@ export default function TapdPage({
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                  className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50/80 dark:hover:bg-neutral-800/50 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -216,13 +272,13 @@ export default function TapdPage({
                       </Badge>
                       <button
                         onClick={() => api.invoke("open_url", { url: tapdWebUrl(state.config.workspace_id, item) })}
-                        className="text-left text-[13px] font-semibold text-slate-800 hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400 truncate"
+                        className="text-left text-[13px] font-semibold text-slate-800 hover:text-blue-600 dark:text-[#f3f3f5] dark:hover:text-blue-400 truncate"
                       >
                         {item.name}
                       </button>
-                      <ExternalLink className="h-3 w-3 text-slate-300 shrink-0" />
+                      <ExternalLink className="h-3 w-3 text-slate-300 dark:text-[#71717a] shrink-0" />
                     </div>
-                    <div className="mt-1 flex items-center gap-2.5 text-[11.5px] text-slate-400">
+                    <div className="mt-1 flex items-center gap-2.5 text-[11.5px] text-slate-400 dark:text-[#a1a1aa]">
                       <span className="font-mono">#{formatShortTapdId(item.id, state.config.workspace_id)}</span>
                       <Badge tone={doing ? "green" : "neutral"}>{tapdStatusLabel(item.type, item.status)}</Badge>
                       {item.due && (

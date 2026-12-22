@@ -1430,6 +1430,8 @@ def op_branches(workspace: str, base_url_override: str = "") -> dict[str, Any]:
                 continue
             path = normalize_branch_path(str(b.get("path") or ""))
             name = str(b.get("name") or path).strip() or path
+            if "%" in path or "%" in name or "$" in path:
+                continue
             items.append({
                 "name": name,
                 "path": path,
