@@ -18,6 +18,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install frontend dependencies & build UI
+        run: |
+          npm ci
+          npm run build
+
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -25,19 +36,23 @@ jobs:
 
       - name: Cargo cache
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
-      - name: Run unit tests
-        run: cargo test --locked || cargo test
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test
 
-      - name: Build release binary
-        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Build Tauri 2 Windows release binary
+        working-directory: src-tauri
+        run: cargo build --release --target x86_64-pc-windows-msvc --features tauri/custom-protocol
 
       - name: Assemble portable Windows bundle with embeddable Python
         shell: pwsh
         run: |
-          $stage = "dist\XYY_Win_Helper"
+          $stage = "dist_bundle\XYY_Win_Helper"
           New-Item -ItemType Directory -Force -Path "$stage\python" | Out-Null
-          Copy-Item "target\x86_64-pc-windows-msvc\release\XYY_Win_Helper.exe" "$stage\XYY_Win_Helper.exe"
+          Copy-Item "src-tauri\target\x86_64-pc-windows-msvc\release\XYY_Win_Helper.exe" "$stage\XYY_Win_Helper.exe"
           Copy-Item -Recurse "resources" "$stage\resources"
 
           # Bundle official Windows embeddable Python 3.11 (all backends are 100% stdlib-only)

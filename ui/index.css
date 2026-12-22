@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  :root.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    @apply bg-[#f4f6fa] text-slate-800 dark:bg-[#0e1117] dark:text-slate-100;
+  }
+
+  button:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+  button:focus-visible {
+    @apply outline-none ring-2 ring-blue-500/40;
+  }
+
+  /* Sleek Fluent/Apple styled checkboxes (zero stark white boxes in Dark Mode) */
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 4.5px;
+    border: 1.5px solid #cbd5e1;
+    background-color: #ffffff;
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 120ms ease;
+  }
+  .dark input[type="checkbox"] {
+    border-color: #475569;
+    background-color: #1e2532;
+  }
+  input[type="checkbox"]:hover {
+    border-color: #3b82f6;
+  }
+  input[type="checkbox"]:checked {
+    border-color: #2563eb;
+    background-color: #2563eb;
+  }
+  input[type="checkbox"]:checked::after {
+    content: "";
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    transform: rotate(-45deg) translate(0.5px, -0.5px);
+  }
+
+  input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 9999px;
+    border: 1.5px solid #cbd5e1;
+    background-color: #ffffff;
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 120ms ease;
+  }
+  .dark input[type="radio"] {
+    border-color: #475569;
+    background-color: #1e2532;
+  }
+  input[type="radio"]:checked {
+    border-color: #2563eb;
+    border-width: 4.5px;
+  }
+}
+
+/* Crisp thin scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300/80 dark:bg-slate-700/80;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400 dark:bg-slate-600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
