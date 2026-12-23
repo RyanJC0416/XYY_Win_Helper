@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Terminal, RefreshCw, CloudDownload, Send, Upload, MapPin, Shield, Users, ScrollText, Activity, FastForward, Flame, Gauge,
+  Terminal, RefreshCw, CloudDownload, Send, Upload, MapPin, Shield, Users, ScrollText, Activity, FastForward, Flame, Gauge, Shuffle,
 } from "lucide-react";
 import { api } from "../api";
 import { Badge, Btn, Card, EmptyState, Input, LogPanel, PageHeader, SectionHeader, ToastBanner } from "../components/ui";
@@ -18,6 +18,11 @@ function clampRatio(val: number, min: number, max: number, fallback: number): nu
 function formatRatio(val: number): string {
   const n = Math.round(val * 100) / 100;
   return Number.isInteger(n) ? n.toFixed(1) : String(n);
+}
+
+function generateRandomAccountId(): string {
+  // 10-digit numeric account ID (matches QAGMPanel 9~12 digit convention)
+  return String(Math.floor(1_000_000_000 + Math.random() * 9_000_000_000));
 }
 
 export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c: boolean) => void }) {
@@ -340,7 +345,16 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
           <Card>
             <SectionHeader title="账号快速登录与当前坐标" />
             <div className="flex flex-wrap items-center gap-2">
-              <Input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="1~12 字符账号" className="w-40" />
+              <Input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="1~12 字符账号" className="w-40 font-mono" />
+              <Btn
+                onClick={() => {
+                  const rid = generateRandomAccountId();
+                  setAccount(rid);
+                  setToast({ ok: true, msg: `已生成随机账号：${rid}` });
+                }}
+              >
+                <Shuffle className="h-3.5 w-3.5" /> 随机账号
+              </Btn>
               <Btn
                 variant="primary"
                 onClick={() => {
@@ -353,6 +367,19 @@ export default function QagmPage({ onConnectedChange }: { onConnectedChange?: (c
                 }}
               >
                 登录账号
+              </Btn>
+              <Btn
+                onClick={() => {
+                  const rid = generateRandomAccountId();
+                  setAccount(rid);
+                  sendRaw(`client: loginwithaccount ${rid}`);
+                  const next = [rid, ...accHistory.filter((x) => x !== rid)].slice(0, 20);
+                  setAccHistory(next);
+                  api.invoke("qagm_save_accounts", { accounts: next });
+                }}
+                title="生成 10 位随机数字账号并立即发送登录指令"
+              >
+                随机登号
               </Btn>
               <Btn onClick={() => sendRaw("client: logout")}>登出</Btn>
               <Btn

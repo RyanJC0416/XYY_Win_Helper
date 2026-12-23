@@ -161,7 +161,8 @@ impl CancelHandle {
     }
 
     /// Gracefully ask script to cancel via stdin JSON if enabled, then force terminate.
-    pub fn cancel(&self, send_json_cancel: bool) {
+    /// Returns `true` if a running child process was found and signaled/terminated.
+    pub fn cancel(&self, send_json_cancel: bool) -> bool {
         if let Ok(mut guard) = self.inner.lock() {
             if let Some(mut handle) = guard.take() {
                 if send_json_cancel {
@@ -171,14 +172,16 @@ impl CancelHandle {
                     }
                     let pid = handle.pid;
                     thread::spawn(move || {
-                        thread::sleep(std::time::Duration::from_millis(900));
+                        thread::sleep(std::time::Duration::from_millis(3000));
                         terminate_pid(pid);
                     });
                 } else {
                     terminate_pid(handle.pid);
                 }
+                return true;
             }
         }
+        false
     }
 
     fn attach(&self, child: &mut Child, keep_stdin: bool) {

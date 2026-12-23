@@ -289,8 +289,10 @@ export function LogPanel({
         </span>
         {onClear && (
           <button
+            type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-600 dark:text-[#71717a] dark:hover:text-[#f3f3f5]"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-[#a1a1aa] dark:hover:bg-neutral-800 dark:hover:text-[#f3f3f5] cursor-pointer transition-colors"
+            title="清空当前日志"
           >
             <Trash2 className="h-3 w-3" /> 清空
           </button>

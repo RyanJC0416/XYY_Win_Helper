@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Server, RefreshCw, Lock, Unlock, Play, Square, RotateCw, UploadCloud, DownloadCloud, Terminal, Layers, Wrench, Star,
 } from "lucide-react";
@@ -13,7 +13,13 @@ const UPLOAD_MODES: { value: string; title: string; desc: string }[] = [
   { value: "only", title: "仅上传文件", desc: "只同步变更文件到服务器，不热更不重启" },
 ];
 
-export default function PspPage({ onLockedChange }: { onLockedChange?: (l: boolean) => void }) {
+export default function PspPage({
+  workspaceKey,
+  onLockedChange,
+}: {
+  workspaceKey?: string;
+  onLockedChange?: (l: boolean) => void;
+}) {
   const [config, setConfig] = useState<any>(null);
   const [server, setServer] = useState("");
   const [status, setStatus] = useState<any>(null);
@@ -53,6 +59,12 @@ export default function PspPage({ onLockedChange }: { onLockedChange?: (l: boole
             setConfig(p.data);
             setServer((cur) => cur || p.data.last_server || p.data.servers?.[0]?.name || "");
             if (p.data.local_content_commit) setLocalCommit(p.data.local_content_commit);
+            if (!p.data.psp_dir_exists || (p.data.servers || []).length === 0) {
+              setToast({
+                ok: false,
+                msg: "未找到工作区 PSP 配置 (Server.xml)，请先在「设置」中配置 Unity 工程路径 (client\\unity)",
+              });
+            }
           } else {
             setToast({ ok: false, msg: p.error });
           }
@@ -103,6 +115,16 @@ export default function PspPage({ onLockedChange }: { onLockedChange?: (l: boole
       unlisten?.();
     };
   }, []);
+
+  // Reload PSP config when workspace changes in Settings
+  const prevWsRef = useRef(workspaceKey);
+  useEffect(() => {
+    if (prevWsRef.current !== workspaceKey) {
+      prevWsRef.current = workspaceKey;
+      setBusy(true);
+      api.invoke("psp_config");
+    }
+  }, [workspaceKey]);
 
   // 15s lock heartbeat
   useEffect(() => {

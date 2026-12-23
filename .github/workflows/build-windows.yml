@@ -74,7 +74,7 @@ jobs:
           Expand-Archive -Path $pyZip -DestinationPath "$stage\python" -Force
           Remove-Item $pyZip
 
-          # Sanity-check bundled Python + all 7 backend scripts
+          # Sanity-check bundled Python + all backend scripts + skill_test unit tests
           & "$stage\python\python.exe" -X utf8 -m py_compile `
             "$stage\resources\p4_helper.py" `
             "$stage\resources\exporter\xyy_exporter.py" `
@@ -82,7 +82,9 @@ jobs:
             "$stage\resources\submit\xyy_submit.py" `
             "$stage\resources\psp\xyy_psp.py" `
             "$stage\resources\launcher\xyy_launcher.py" `
-            "$stage\resources\unity_mcp\xyy_unity_mcp.py"
+            "$stage\resources\unity_mcp\xyy_unity_mcp.py" `
+            "$stage\resources\skill_test\xyy_skill_test.py"
+          & "$stage\python\python.exe" -X utf8 "tests\test_skill_test.py"
 
           $env:XYY_TEST_RESOURCES_DIR = (Resolve-Path "$stage\resources").Path
           & "$stage\python\python.exe" -X utf8 tools/test_p4_path_escaping.py

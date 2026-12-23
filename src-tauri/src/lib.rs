@@ -7,6 +7,7 @@ use clients::exporter::{self, BinToolsWatchHandle, ExporterEvent};
 use clients::launcher::{self, LauncherEvent};
 use clients::psp::{self, PspEvent};
 use clients::qagm::{self, ComplexPreset, QagmSettings, TeleportMap, TeleportPoint};
+use clients::skill_test::{self, SkillTestEvent};
 use clients::submit::{self, SubmitEvent};
 use clients::tapd::{self, TapdCache, TapdConfig, TapdItem};
 use clients::unity_mcp;
@@ -28,6 +29,7 @@ pub struct SharedState {
     pub submit_cancel: CancelHandle,
     pub psp_cancel: CancelHandle,
     pub launcher_cancel: CancelHandle,
+    pub skill_test_cancel: CancelHandle,
 }
 
 impl Default for SharedState {
@@ -39,6 +41,7 @@ impl Default for SharedState {
             submit_cancel: CancelHandle::new(),
             psp_cancel: CancelHandle::new(),
             launcher_cancel: CancelHandle::new(),
+            skill_test_cancel: CancelHandle::new(),
         }
     }
 }
@@ -410,8 +413,25 @@ fn submit_stream_op(app: AppHandle, state: State<'_, SharedState>, args: Vec<Str
 }
 
 #[tauri::command]
-fn submit_cancel(state: State<'_, SharedState>, graceful: bool) {
-    state.submit_cancel.cancel(graceful);
+fn submit_files_stream_op(
+    app: AppHandle,
+    state: State<'_, SharedState>,
+    args: Vec<String>,
+    payload: Value,
+) {
+    let (tx, rx) = mpsc::channel();
+    forward_submit_events(app, rx);
+    submit::spawn_files_stream_op(snap_cfg(&state), args, payload, state.submit_cancel.clone(), tx);
+}
+
+#[tauri::command]
+fn submit_cancel(app: AppHandle, state: State<'_, SharedState>, graceful: bool) {
+    if !state.submit_cancel.cancel(graceful) {
+        let _ = app.emit(
+            "submit://event",
+            json!({"type": "stream_done", "ok": false, "error": "任务已取消或后台进程已退出"}),
+        );
+    }
 }
 
 // ── TAPD + Floating Widget Window ─────────────────────────────
@@ -947,6 +967,94 @@ fn launcher_cancel(state: State<'_, SharedState>) {
     state.launcher_cancel.cancel(false);
 }
 
+// ── Skill/Fabao Test Behavior Tree ────────────────────────────
+
+fn forward_skill_test_events(app: AppHandle, rx: mpsc::Receiver<SkillTestEvent>) {
+    thread::spawn(move || {
+        while let Ok(ev) = rx.recv() {
+            let payload = match ev {
+                SkillTestEvent::StatusDone(Ok(v)) => json!({"type": "status", "ok": true, "data": v}),
+                SkillTestEvent::StatusDone(Err(e)) => json!({"type": "status", "ok": false, "error": e}),
+                SkillTestEvent::DryRunDone(Ok(v)) => json!({"type": "dry_run", "ok": true, "data": v}),
+                SkillTestEvent::DryRunDone(Err(e)) => json!({"type": "dry_run", "ok": false, "error": e}),
+                SkillTestEvent::SyncBtDone(Ok(v)) => json!({"type": "sync_bt", "ok": true, "data": v}),
+                SkillTestEvent::SyncBtDone(Err(e)) => json!({"type": "sync_bt", "ok": false, "error": e}),
+                SkillTestEvent::StreamLog(l) => json!({"type": "log", "line": l}),
+                SkillTestEvent::StreamProgress(p) => json!({"type": "progress", "data": p}),
+                SkillTestEvent::StreamDone(Ok(m)) => json!({"type": "stream_done", "ok": true, "message": m}),
+                SkillTestEvent::StreamDone(Err(e)) => json!({"type": "stream_done", "ok": false, "error": e}),
+            };
+            let _ = app.emit("skilltest://event", payload);
+        }
+    });
+}
+
+#[tauri::command]
+fn skilltest_status(app: AppHandle, state: State<'_, SharedState>, include_p4: Option<bool>) {
+    let (tx, rx) = mpsc::channel();
+    forward_skill_test_events(app, rx);
+    skill_test::spawn_status(snap_cfg(&state), include_p4.unwrap_or(true), tx);
+}
+
+#[tauri::command]
+fn skilltest_dry_run(app: AppHandle, state: State<'_, SharedState>) {
+    let (tx, rx) = mpsc::channel();
+    forward_skill_test_events(app, rx);
+    skill_test::spawn_dry_run(snap_cfg(&state), tx);
+}
+
+#[tauri::command]
+fn skilltest_sync_bt(app: AppHandle, state: State<'_, SharedState>) {
+    let (tx, rx) = mpsc::channel();
+    forward_skill_test_events(app, rx);
+    skill_test::spawn_sync_bt(snap_cfg(&state), tx);
+}
+
+#[tauri::command]
+fn skilltest_apply(
+    app: AppHandle,
+    state: State<'_, SharedState>,
+    sync_first: bool,
+    compile_after: bool,
+    overwrite_bt: bool,
+) {
+    let (tx, rx) = mpsc::channel();
+    forward_skill_test_events(app, rx);
+    skill_test::spawn_apply(
+        snap_cfg(&state),
+        sync_first,
+        compile_after,
+        overwrite_bt,
+        state.skill_test_cancel.clone(),
+        tx,
+    );
+}
+
+#[tauri::command]
+fn skilltest_uninstall(
+    app: AppHandle,
+    state: State<'_, SharedState>,
+    keep_bt: bool,
+    delete_empty_cl: bool,
+    compile_after: bool,
+) {
+    let (tx, rx) = mpsc::channel();
+    forward_skill_test_events(app, rx);
+    skill_test::spawn_uninstall(
+        snap_cfg(&state),
+        keep_bt,
+        delete_empty_cl,
+        compile_after,
+        state.skill_test_cancel.clone(),
+        tx,
+    );
+}
+
+#[tauri::command]
+fn skilltest_cancel(state: State<'_, SharedState>) {
+    state.skill_test_cancel.cancel(false);
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -990,6 +1098,7 @@ pub fn run() {
             submit_files_action,
             submit_reconcile_preview,
             submit_stream_op,
+            submit_files_stream_op,
             submit_cancel,
             tapd_load,
             tapd_save_config,
@@ -1032,6 +1141,12 @@ pub fn run() {
             launcher_kill,
             launcher_purge,
             launcher_cancel,
+            skilltest_status,
+            skilltest_dry_run,
+            skilltest_sync_bt,
+            skilltest_apply,
+            skilltest_uninstall,
+            skilltest_cancel,
         ])
         .on_window_event(|win, event| {
             if win.label() == "main" {

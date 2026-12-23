@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, FileSpreadsheet, Send, KanbanSquare, Terminal, Server, Rocket, Settings, Moon, Sun,
+  LayoutDashboard, FileSpreadsheet, Send, KanbanSquare, Terminal, Server, Rocket, GitBranch, Settings, Moon, Sun,
 } from "lucide-react";
 import { api, isTapdDone, isTapdHold, type AppConfig, type AppMeta, type ReleaseInfo, type TapdStatePayload } from "./api";
 import appIcon from "./assets/app-icon.svg";
@@ -11,9 +11,10 @@ import TapdPage from "./pages/TapdPage";
 import QagmPage from "./pages/QagmPage";
 import PspPage from "./pages/PspPage";
 import LauncherPage from "./pages/LauncherPage";
+import SkillTestPage from "./pages/SkillTestPage";
 import SettingsPage from "./pages/SettingsPage";
 
-type TabId = "overview" | "exporter" | "submit" | "tapd" | "qagm" | "psp" | "launcher" | "settings";
+type TabId = "overview" | "exporter" | "submit" | "tapd" | "qagm" | "psp" | "launcher" | "skilltest" | "settings";
 
 export default function App() {
   const [meta, setMeta] = useState<AppMeta | null>(null);
@@ -23,6 +24,7 @@ export default function App() {
   const [submitRunning, setSubmitRunning] = useState(false);
   const [qagmOnline, setQagmOnline] = useState(false);
   const [pspLocked, setPspLocked] = useState(false);
+  const [skillTestOverall, setSkillTestOverall] = useState("");
 
   const switchTab = (next: TabId) => {
     setTab(next);
@@ -63,11 +65,11 @@ export default function App() {
     };
   }, []);
 
-  // Ctrl+1..8 / Cmd+1..8 navigation shortcuts
+  // Ctrl+1..9 / Cmd+1..9 navigation shortcuts
   useEffect(() => {
-    const order: TabId[] = ["overview", "exporter", "submit", "tapd", "qagm", "psp", "launcher", "settings"];
+    const order: TabId[] = ["overview", "exporter", "submit", "tapd", "qagm", "psp", "launcher", "skilltest", "settings"];
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key >= "1" && e.key <= "8") {
+      if ((e.ctrlKey || e.metaKey) && e.key >= "1" && e.key <= "9") {
         e.preventDefault();
         switchTab(order[Number(e.key) - 1]);
       }
@@ -131,6 +133,17 @@ export default function App() {
       badge: pspLocked ? <span className="h-2 w-2 rounded-full bg-emerald-500" /> : undefined,
     },
     { id: "launcher", label: "打包版客户端", icon: <Rocket className="h-4 w-4" /> },
+    {
+      id: "skilltest",
+      label: "测试行为树",
+      icon: <GitBranch className="h-4 w-4" />,
+      badge:
+        skillTestOverall === "installed" ? (
+          <span className="h-2 w-2 rounded-full bg-emerald-500" title="测试行为树已接入" />
+        ) : skillTestOverall === "conflict" ? (
+          <span className="h-2 w-2 rounded-full bg-rose-500" title="存在锚点冲突" />
+        ) : undefined,
+    },
   ];
 
   return (
@@ -194,7 +207,7 @@ export default function App() {
         </nav>
 
         <div className="border-t border-slate-200/70 dark:border-[#2a2a2e] px-3 py-2.5 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400 dark:text-[#71717a]">Ctrl+1~8 切换</span>
+          <span className="text-[11px] text-slate-400 dark:text-[#71717a]">Ctrl+1~9 切换</span>
           <button
             onClick={() => saveConfig({ ...meta.config, dark_mode: !meta.config.dark_mode })}
             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-[#a1a1aa] dark:hover:bg-neutral-800"
@@ -208,14 +221,14 @@ export default function App() {
       {/* Main Content Area */}
       <main
         className={`flex-1 min-h-0 p-5 flex flex-col ${
-          tab === "exporter" || tab === "submit" || tab === "tapd" || tab === "psp"
+          tab === "exporter" || tab === "submit" || tab === "tapd" || tab === "psp" || tab === "skilltest"
             ? "overflow-y-auto lg:overflow-hidden"
             : "overflow-y-auto"
         }`}
       >
         <div
           className={`mx-auto w-full max-w-[1280px] flex-1 min-h-0 flex flex-col ${
-            tab === "exporter" || tab === "submit" || tab === "tapd" || tab === "psp"
+            tab === "exporter" || tab === "submit" || tab === "tapd" || tab === "psp" || tab === "skilltest"
               ? "lg:overflow-hidden"
               : ""
           }`}
@@ -247,6 +260,7 @@ export default function App() {
               <SubmitPage
                 tapdItems={tapdState.cache.items}
                 tapdWs={tapdState.config.workspace_id}
+                tapdOnlyLeaf={tapdState.config.only_leaf}
                 onStreamingChange={setSubmitRunning}
               />
             </div>
@@ -263,12 +277,17 @@ export default function App() {
           )}
           {visited.has("psp") && (
             <div className={tab === "psp" ? "flex flex-1 min-h-0 flex-col" : "hidden"}>
-              <PspPage onLockedChange={setPspLocked} />
+              <PspPage workspaceKey={meta.workspace_root} onLockedChange={setPspLocked} />
             </div>
           )}
           {visited.has("launcher") && (
             <div className={tab === "launcher" ? "flex flex-1 min-h-0 flex-col" : "hidden"}>
-              <LauncherPage cfg={meta.config} onSaveConfig={saveConfig} />
+              <LauncherPage workspaceKey={meta.workspace_root} cfg={meta.config} onSaveConfig={saveConfig} />
+            </div>
+          )}
+          {visited.has("skilltest") && (
+            <div className={tab === "skilltest" ? "flex flex-1 min-h-0 flex-col" : "hidden"}>
+              <SkillTestPage workspaceKey={meta.workspace_root} onStatusChange={setSkillTestOverall} />
             </div>
           )}
           {visited.has("settings") && (

@@ -463,7 +463,7 @@ pub fn load_settings(workspace: &str) -> QagmSettings {
     let path = qagm_data_dir().join("settings.json");
     let mut s = fs::read_to_string(&path)
         .ok()
-        .and_then(|t| serde_json::from_str::<QagmSettings>(&t).ok())
+        .and_then(|t| serde_json::from_str::<QagmSettings>(t.trim_start_matches('\u{feff}')).ok())
         .unwrap_or_default();
     if s.share_server_url.trim().is_empty() && !workspace.trim().is_empty() {
         if let Some(detected) = detect_share_server_from_workspace(workspace) {
@@ -501,7 +501,11 @@ pub fn seed_from_workspace_if_missing(workspace: &str) {
         let dst = dst_dir.join(dst_name);
         let src = src_dir.join(src_name);
         if !dst.exists() && src.is_file() {
-            let _ = fs::copy(&src, &dst);
+            if let Ok(raw) = fs::read_to_string(&src) {
+                let _ = fs::write(&dst, raw.trim_start_matches('\u{feff}'));
+            } else {
+                let _ = fs::copy(&src, &dst);
+            }
         }
     }
 }
@@ -517,11 +521,15 @@ pub fn detect_share_server_from_workspace(workspace: &str) -> Option<String> {
     Some(rest[..end].trim_end_matches('/').to_string())
 }
 
+fn parse_json_vec_str<T: for<'de> Deserialize<'de>>(raw: &str) -> Vec<T> {
+    serde_json::from_str::<Vec<T>>(raw.trim_start_matches('\u{feff}')).unwrap_or_default()
+}
+
 pub fn load_json_vec<T: for<'de> Deserialize<'de>>(filename: &str) -> Vec<T> {
     let path = qagm_data_dir().join(filename);
     fs::read_to_string(path)
         .ok()
-        .and_then(|t| serde_json::from_str::<Vec<T>>(&t).ok())
+        .map(|t| parse_json_vec_str::<T>(&t))
         .unwrap_or_default()
 }
 
@@ -903,5 +911,13 @@ mod tests {
         assert_eq!(presets[0].group, "战斗");
         assert_eq!(presets[0].name, "清CD");
         assert_eq!(presets[1].group, "默认");
+    }
+
+    #[test]
+    fn json_vec_strips_utf8_bom() {
+        let with_bom = "\u{feff}[{\"group\":\"战斗\",\"name\":\"清CD\",\"command\":\"clear_cd\"}]";
+        let items: Vec<ComplexPreset> = parse_json_vec_str(with_bom);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].name, "清CD");
     }
 }

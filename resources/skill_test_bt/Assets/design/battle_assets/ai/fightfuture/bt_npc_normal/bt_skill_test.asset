@@ -1,0 +1,1121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a686a47eee2fa44cb0a34b5d86e4d5e, type: 3}
+  m_Name: bt_skill_test
+  m_EditorClassIdentifier: 
+  ShardBlackboardName: 
+  _serializedGraph: 
+  _objectReferences: []
+  _graphSource:
+    _version: 3.26
+    _category: 
+    _comments: 
+    _translation: {x: -71, y: -450}
+    _zoomFactor: 1
+    _type: NodeCanvas.BehaviourTrees.BehaviourTree
+    _nodes:
+    - rid: 9108000000000000009
+    - rid: 9108000000000000010
+    - rid: 9108000000000000011
+    - rid: 9108000000000000013
+    - rid: 9108000000000000014
+    - rid: 9108000000000000016
+    - rid: 9108000000000000018
+    - rid: 9108000000000000020
+    - rid: 9108000000000000021
+    - rid: 9108000000000000022
+    - rid: 9108000000000000024
+    - rid: 9108000000000000027
+    - rid: 9108000000000000028
+    - rid: 9108000000000000029
+    - rid: 9108000000000000030
+    - rid: 9108000000000000032
+    - rid: 9108000000000000033
+    - rid: 9108000000000000034
+    - rid: 9108000000000000036
+    - rid: 9108000000000000038
+    - rid: 9108000000000000039
+    - rid: 9108000000000000040
+    - rid: 9108000000000000042
+    - rid: 9108000000000000044
+    - rid: 9108000000000000045
+    - rid: 9108000000000000046
+    - rid: 9108000000000000048
+    - rid: 9108000000000000050
+    - rid: 9108000000000000052
+    _connections:
+    - rid: 9108000000000000062
+    - rid: 9108000000000000063
+    - rid: 9108000000000000064
+    - rid: 9108000000000000065
+    - rid: 9108000000000000066
+    - rid: 9108000000000000067
+    - rid: 9108000000000000068
+    - rid: 9108000000000000069
+    - rid: 9108000000000000070
+    - rid: 9108000000000000071
+    - rid: 9108000000000000072
+    - rid: 9108000000000000073
+    - rid: 9108000000000000074
+    - rid: 9108000000000000075
+    - rid: 9108000000000000076
+    - rid: 9108000000000000077
+    - rid: 9108000000000000078
+    - rid: 9108000000000000079
+    - rid: 9108000000000000080
+    - rid: 9108000000000000053
+    - rid: 9108000000000000054
+    - rid: 9108000000000000055
+    - rid: 9108000000000000056
+    - rid: 9108000000000000057
+    - rid: 9108000000000000058
+    - rid: 9108000000000000059
+    - rid: 9108000000000000060
+    - rid: 9108000000000000061
+    _canvasGroups:
+    - name: "\u5F00\u573A\u521D\u59CB\u5316\u4E0E\u7D22\u654C(\u542B\u53EF\u9009\u6CD5\u5B9D\u88C5\u914D)"
+      rect:
+        serializedVersion: 2
+        x: -830
+        y: 195
+        width: 1540
+        height: 1075
+      color: {r: 0.95, g: 0.6, b: 0.15, a: 0.14}
+      autoGroup: 1
+    - name: "\u529F\u6CD5\u6280\u80FDGA\u6D4B\u8BD5(\u7559\u7A7A\u8DF3\u8FC7)"
+      rect:
+        serializedVersion: 2
+        x: 1070
+        y: 635
+        width: 460
+        height: 635
+      color: {r: 0.2, g: 0.55, b: 0.95, a: 0.14}
+      autoGroup: 1
+    - name: "\u9053\u5177/\u6CD5\u5B9DGA\u6D4B\u8BD5(\u7559\u7A7A\u8DF3\u8FC7)"
+      rect:
+        serializedVersion: 2
+        x: 1590
+        y: 635
+        width: 480
+        height: 655
+      color: {r: 0.65, g: 0.35, b: 0.95, a: 0.14}
+      autoGroup: 1
+    - name: "\u6269\u5C55\u69FD\u4F4DGA\u6D4B\u8BD5(\u7559\u7A7A\u8DF3\u8FC7)"
+      rect:
+        serializedVersion: 2
+        x: 2130
+        y: 635
+        width: 460
+        height: 635
+      color: {r: 0.2, g: 0.8, b: 0.55, a: 0.14}
+      autoGroup: 1
+    _localBlackboard:
+      _variables:
+        m_Keys:
+        - "\u81EA\u8EABRid"
+        - "\u76EE\u6807Rid"
+        - "\u6280\u80FDGA#\u529F\u6CD5\u6280\u80FD\u6D4B\u8BD5"
+        - "\u6280\u80FDGA#\u9053\u5177\u6CD5\u5B9D\u6D4B\u8BD5"
+        - "\u6280\u80FDGA#\u6269\u5C55\u6280\u80FD\u6D4B\u8BD5"
+        - "\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2"
+        - "\u6D4B\u8BD5\u914D\u7F6E#\u542F\u7528\u6CD5\u5B9D\u88C5\u914D"
+        m_Values:
+        - rid: 9108000000000000001
+        - rid: 9108000000000000002
+        - rid: 9108000000000000005
+        - rid: 9108000000000000006
+        - rid: 9108000000000000007
+        - rid: 9108000000000000003
+        - rid: 9108000000000000004
+    _derivedData:
+      rid: 9108000000000000008
+  _haltSerialization: 0
+  TagType: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 611057303122346122
+      type: {class: GeneralFabaoEquipTid, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _value: 25033300
+    - rid: 611057303122346124
+      type: {class: GeneralFabaoEquipTid, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _value: 21033400
+    - rid: 9108000000000000001
+      type: {class: VariableULong, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u81EA\u8EABRid"
+        _id: 9411fc1c-5f52-45ae-bd82-7e8a1380ee39
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: 0
+        _propertyPath: 
+    - rid: 9108000000000000002
+      type: {class: VariableULong, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u76EE\u6807Rid"
+        _id: 526798e3-383f-4572-8bb5-bf74f8139590
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: 0
+        _propertyPath: 
+    - rid: 9108000000000000003
+      type: {class: VariableFloat, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2"
+        _id: ed6fb752-fbcc-47bc-95af-cbe72c221b0d
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: 3
+        _propertyPath: 
+    - rid: 9108000000000000004
+      type: {class: VariableBool, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u6D4B\u8BD5\u914D\u7F6E#\u542F\u7528\u6CD5\u5B9D\u88C5\u914D"
+        _id: 5c23639b-55fd-498c-9f7f-0c5cd28222d4
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: 1
+        _propertyPath: 
+    - rid: 9108000000000000005
+      type: {class: VariableBasicSpellAbilityAsset, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u6280\u80FDGA#\u529F\u6CD5\u6280\u80FD\u6D4B\u8BD5"
+        _id: b99c8eb3-cf8a-4c9a-a693-6352a0629053
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: {fileID: 11400000, guid: 0aae9613d213a91448e6bde091cfb098, type: 2}
+        _propertyPath: 
+    - rid: 9108000000000000006
+      type: {class: VariableBasicSpellAbilityAsset, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u6280\u80FDGA#\u9053\u5177\u6CD5\u5B9D\u6D4B\u8BD5"
+        _id: 84b745b5-00e0-47c6-87dc-260d6d32fd28
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: {fileID: 11400000, guid: 40d189fbf60fe2640842a6ffdef91624, type: 2}
+        _propertyPath: 
+    - rid: 9108000000000000007
+      type: {class: VariableBasicSpellAbilityAsset, ns: NodeCanvas.Framework, asm: Assembly-CSharp}
+      data:
+        _name: "\u6280\u80FDGA#\u6269\u5C55\u6280\u80FD\u6D4B\u8BD5"
+        _id: 5ad5086d-1dee-4c2d-a0fa-812914764a9f
+        _isPublic: 0
+        _debugBoundValue: 0
+        _value: {fileID: 0}
+        _propertyPath: 
+    - rid: 9108000000000000008
+      type: {class: BehaviourTree/DerivedSerializationData, ns: NodeCanvas.BehaviourTrees,
+        asm: ParadoxNotion}
+      data:
+        repeat: 1
+        updateInterval: 0.1
+    - rid: 9108000000000000009
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 941828cc-ce12-4f49-b115-6451b4017cf2
+        _name: "\u6280\u80FD\u4E0E\u6CD5\u5B9D\u6D4B\u8BD5\u4E3B\u6D41\u7A0B"
+        _tag: 
+        _position: {x: 0, y: 0}
+        _comment: "\u6307\u5B9AGA\u91CA\u653E\u6D4B\u8BD5\u6811\uFF1A\u5728\u672C\u5730\u9ED1\u677F\u62D6\u5165\u529F\u6CD5/\u9053\u5177\u6CD5\u5B9DGA\u8D44\u4EA7\u5373\u53EF\u5FAA\u73AF\u91CA\u653E\uFF1B\u672A\u62D6\u5165\u7684\u69FD\u4F4D\u81EA\u52A8\u8DF3\u8FC7\u3002"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000010
+      type: {class: Filter, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 4ade5293-f9c8-4d4d-908b-b8e3a02330c0
+        _name: "\u5F00\u573A\u6267\u884C1\u6B21"
+        _tag: 
+        _position: {x: -800, y: 260}
+        _comment: "\u4EC5\u6210\u529F\u6267\u884C\u4E00\u6B21\uFF0C\u62FF\u5230\u76EE\u6807\u540E\u81EA\u52A8\u8DF3\u8FC7"
+        _isBreakpoint: 0
+        filterMode: 0
+        maxCount:
+          _name: 
+          _targetVariableID: 
+          _value: 1
+        policy: 1
+        coolDownTime:
+          _name: 
+          _targetVariableID: 
+          _value: 5
+        inactiveWhenLimited: 1
+        _random_time: 0
+        _time_range:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 0, y: 0}
+        _initial_cooling: 0
+    - rid: 9108000000000000011
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 991200dc-a524-42f5-9ff0-5cfaf58a6ca5
+        _name: "\u5F00\u573A\u51C6\u5907"
+        _tag: 
+        _position: {x: -300, y: 460}
+        _comment: "\u53D6\u81EA\u8EABRid -> \u5BFB\u654C/\u53D6\u73A9\u5BB6 -> \u6821\u9A8C\u76EE\u6807
+          -> \u53EF\u9009\u6CD5\u5B9D\u88C5\u914D"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000012
+      type: {class: AiGetHostRid, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        HostRid:
+          _name: "\u81EA\u8EABRid"
+          _targetVariableID: 9411fc1c-5f52-45ae-bd82-7e8a1380ee39
+          _value: 0
+    - rid: 9108000000000000013
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 35abd5fe-1466-461d-bf40-bad856b6307e
+        _name: "\u83B7\u53D6\u81EA\u8EABRid"
+        _tag: 
+        _position: {x: -800, y: 700}
+        _comment: "\u5199\u5165\u672C\u5730\u9ED1\u677F\u3010\u81EA\u8EABRid\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000012
+    - rid: 9108000000000000014
+      type: {class: Selector, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 16ba8833-7dcb-4a58-b503-8357323bd7b3
+        _name: "\u83B7\u53D6\u6D4B\u8BD5\u76EE\u6807"
+        _tag: 
+        _position: {x: -280, y: 700}
+        _comment: "\u4F18\u514850m\u5185\u5E38\u89C4\u7D22\u654C\uFF0C\u672A\u627E\u5230\u5219\u65E0\u89C6\u8DDD\u79BB\u76F4\u63A5\u53D6\u5F53\u524D\u73A9\u5BB6"
+        _isBreakpoint: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000015
+      type: {class: AiFindTargetUnit, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        ShapeType: 1
+        Radius:
+          _name: 
+          _targetVariableID: 
+          _value: 50
+        Size:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 1, y: 1, z: 1}
+        CampRelation: 0
+        UnitType: 1
+        Tid: 0
+        NeedHateFilter: 0
+        SiftType: 0
+        SiftDisType: 1
+        SiftAttr:
+          _name: 
+          _targetVariableID: 
+          _value: 10000
+        SiftAttrType: 1
+        DesignatedRid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        NeedSetLockedTarget: 1
+        TargetRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+        IsUnit: 1
+        UnitRid:
+          _name: "\u81EA\u8EABRid"
+          _targetVariableID: 9411fc1c-5f52-45ae-bd82-7e8a1380ee39
+          _value: 0
+        TargetPos:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 0, y: 0, z: 0}
+    - rid: 9108000000000000016
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 62596ce1-8205-4a84-a69a-30d97137f3b3
+        _name: "\u7D22\u654C(50m)"
+        _tag: 
+        _position: {x: -480, y: 880}
+        _comment: "\u4F18\u5148\u5BFB\u627E50m\u5185\u73A9\u5BB6\u76EE\u6807(\u4E0D\u9650\u9635\u8425)\u5E76\u8BBE\u4E3A\u9501\u5B9A\u76EE\u6807"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000015
+    - rid: 9108000000000000017
+      type: {class: AiGetPlayerRid, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        PlayerRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+    - rid: 9108000000000000018
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 634f9e92-075d-4d29-ab26-edf7906e1244
+        _name: "\u515C\u5E95\u53D6\u73A9\u5BB6Rid"
+        _tag: 
+        _position: {x: -160, y: 880}
+        _comment: "\u65E0\u89C6\u8DDD\u79BB\u76F4\u63A5\u83B7\u53D6\u5F53\u524D\u73A9\u5BB6Rid\u5199\u5165\u3010\u76EE\u6807Rid\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000017
+    - rid: 9108000000000000019
+      type: {class: CheckUint64, ns: NodeCanvas.Tasks.Conditions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        _invert: 1
+        valueA:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+        checkType: 0
+        CompareWithZero: 1
+        valueB:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+    - rid: 9108000000000000020
+      type: {class: ConditionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 7c46a3b8-7259-46c1-ad8d-3e32f2ec5bf2
+        _name: "\u76EE\u6807Rid\u975E0"
+        _tag: 
+        _position: {x: -140, y: 700}
+        _comment: "\u786E\u8BA4\u5DF2\u83B7\u53D6\u6709\u6548\u6D4B\u8BD5\u76EE\u6807"
+        _isBreakpoint: 0
+        _condition:
+          rid: 9108000000000000019
+    - rid: 9108000000000000021
+      type: {class: Optional, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: df593ac9-7f3c-495e-9d39-218e1cc4b720
+        _name: "\u53EF\u9009\u6CD5\u5B9D\u88C5\u914D"
+        _tag: 
+        _position: {x: 180, y: 700}
+        _comment: "\u9ED8\u8BA4\u5173\u95ED\u4E0D\u963B\u585E\uFF1B\u6D4B\u6CD5\u5B9DGA\u65F6\u5728\u9ED1\u677F\u52FE\u9009\u3010\u6D4B\u8BD5\u914D\u7F6E#\u542F\u7528\u6CD5\u5B9D\u88C5\u914D\u3011"
+        _isBreakpoint: 0
+    - rid: 9108000000000000022
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 237b8825-e2d7-4c4b-9054-66c9fd40ec14
+        _name: "\u6CD5\u5B9D\u88C5\u914D\u5206\u652F"
+        _tag: 
+        _position: {x: 380, y: 880}
+        _comment: "\u5F00\u542F\u5F00\u5173\u540E\u6309\u8282\u70B9\u914D\u7F6E\u7684ResEquip.id\u88C5\u914D\u6CD5\u5B9D\u5B9E\u4F53"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000023
+      type: {class: CheckBoolean, ns: NodeCanvas.Tasks.Conditions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        _invert: 0
+        valueA:
+          _name: "\u6D4B\u8BD5\u914D\u7F6E#\u542F\u7528\u6CD5\u5B9D\u88C5\u914D"
+          _targetVariableID: 5c23639b-55fd-498c-9f7f-0c5cd28222d4
+          _value: 0
+        valueB:
+          _name: 
+          _targetVariableID: 
+          _value: 1
+    - rid: 9108000000000000024
+      type: {class: ConditionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 854b60d5-5d9b-4429-81cd-9b1c03b1fcc5
+        _name: "\u542F\u7528\u6CD5\u5B9D\u88C5\u914D==true"
+        _tag: 
+        _position: {x: 180, y: 1080}
+        _comment: "\u8BFB\u53D6\u9ED1\u677F\u3010\u6D4B\u8BD5\u914D\u7F6E#\u542F\u7528\u6CD5\u5B9D\u88C5\u914D\u3011\u5F00\u5173"
+        _isBreakpoint: 0
+        _condition:
+          rid: 9108000000000000023
+    - rid: 9108000000000000025
+      type: {class: LifeBoundFabaoEquipTid, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _value: 0
+    - rid: 9108000000000000026
+      type: {class: AiInitializeMonsterFabaoLoadout, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        HostRid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        LifeBoundFabaoEquipTid:
+          _name: 
+          _targetVariableID: 
+          _value:
+            rid: 9108000000000000025
+          _fallback_value:
+            rid: 9108000000000000025
+        GeneralFabaoSlots:
+        - SlotIndex: 1
+          EquipTid:
+            _name: 
+            _targetVariableID: 
+            _value:
+              rid: 611057303122346122
+            _fallback_value:
+              rid: 611057303122346122
+        - SlotIndex: 2
+          EquipTid:
+            _name: 
+            _targetVariableID: 
+            _value:
+              rid: 611057303122346124
+            _fallback_value:
+              rid: 611057303122346124
+        GuardFabaoSlots: []
+    - rid: 9108000000000000027
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 073aa5b7-56aa-46bf-b0fe-86a0650fd730
+        _name: "\u521D\u59CB\u5316\u6CD5\u5B9D\u88C5\u914D"
+        _tag: 
+        _position: {x: 500, y: 1080}
+        _comment: "\u6D4B\u4F9D\u8D56\u6CD5\u5B9D\u5B9E\u4F53\u7684GA\u65F6\uFF0C\u5728\u6B64\u586B\u5165\u672C\u547D/\u901A\u7528\u69FD1-6/\u62A4\u8EAB\u69FD1-3\u7684ResEquip.id"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000026
+    - rid: 9108000000000000028
+      type: {class: Repeater, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 363222a2-2c11-49b7-9aef-542785a3759f
+        _name: "\u5FAA\u73AF\u6D4B\u8BD5"
+        _tag: 
+        _position: {x: 800, y: 260}
+        _comment: "\u65E0\u9650\u5FAA\u73AF\u6309\u987A\u5E8F\u6D4B\u8BD5\u5DF2\u914D\u7F6E\u7684\u6307\u5B9AGA\u69FD\u4F4D"
+        _isBreakpoint: 0
+        repeaterMode: 2
+        repeatTimes:
+          _name: 
+          _targetVariableID: 
+          _value: 1
+        repeatUntilStatus: 1
+    - rid: 9108000000000000029
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 65d5d11b-d969-4c6d-945d-5477c62e577a
+        _name: "\u6309\u5E8F\u8F6E\u8BE2GA\u69FD\u4F4D"
+        _tag: 
+        _position: {x: 1740, y: 460}
+        _comment: "\u9762\u5411\u76EE\u6807 -> \u529F\u6CD5GA -> \u9053\u5177/\u6CD5\u5B9DGA
+          -> \u6269\u5C55GA -> \u9632\u7A7A\u8F6C\u7B49\u5F85"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000030
+      type: {class: Optional, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 5635c290-6edd-4518-9eff-489250a9f582
+        _name: "\u53EF\u9009\u8F6C\u5411"
+        _tag: 
+        _position: {x: 840, y: 700}
+        _comment: "\u8F6C\u5411\u5931\u8D25\u4E0D\u963B\u65AD\u65BD\u6CD5"
+        _isBreakpoint: 0
+    - rid: 9108000000000000031
+      type: {class: AiSetUnitFaceToUnit, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        Rid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        TargetRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+    - rid: 9108000000000000032
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: a8c0bc5d-3065-4a2b-a8f0-eab6bc36a2aa
+        _name: "\u9762\u671D\u76EE\u6807"
+        _tag: 
+        _position: {x: 800, y: 880}
+        _comment: "\u65BD\u6CD5\u524D\u9762\u5411\u3010\u76EE\u6807Rid\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000031
+    - rid: 9108000000000000033
+      type: {class: Optional, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 9ae5c70e-c56d-4131-b4bf-6a07b416fe82
+        _name: "\u53EF\u9009:\u529F\u6CD5\u6280\u80FDGA"
+        _tag: 
+        _position: {x: 1100, y: 700}
+        _comment: "\u3010\u6280\u80FDGA#\u529F\u6CD5\u6280\u80FD\u6D4B\u8BD5\u3011\u7559\u7A7A\u65F6\u96F6\u7B49\u5F85\u81EA\u52A8\u8DF3\u8FC7"
+        _isBreakpoint: 0
+    - rid: 9108000000000000034
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 8113d230-1d76-481f-aeb0-853a219d9fa0
+        _name: "\u529F\u6CD5\u6280\u80FDGA"
+        _tag: 
+        _position: {x: 1260, y: 880}
+        _comment: "\u91CA\u653E\u6307\u5B9AGA(\u7B49\u64AD\u5B8C) -> \u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000035
+      type: {class: AiCastGASAbility, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        Rid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        SpellType: 1
+        TargetRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+        TargetPos:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 0, y: 0, z: 0}
+        RunningUtilNoBlock: 0
+        RunningUtilFinish: 1
+        SpellFailReturnSuccess: 0
+        AbilityAsset:
+          _name: "\u6280\u80FDGA#\u529F\u6CD5\u6280\u80FD\u6D4B\u8BD5"
+          _targetVariableID: b99c8eb3-cf8a-4c9a-a693-6352a0629053
+          _value: {fileID: 0}
+    - rid: 9108000000000000036
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: a626631e-165b-4525-bb7d-86d799586f9e
+        _name: "\u91CA\u653E:\u529F\u6CD5\u6280\u80FDGA"
+        _tag: 
+        _position: {x: 1100, y: 1080}
+        _comment: "\u81EA\u52A8GiveAbility\u5E76\u91CA\u653E\u9ED1\u677F\u3010\u6280\u80FDGA#\u529F\u6CD5\u6280\u80FD\u6D4B\u8BD5\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000035
+    - rid: 9108000000000000037
+      type: {class: Wait, ns: NodeCanvas.Tasks.Actions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        waitTime:
+          _name: "\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2"
+          _targetVariableID: ed6fb752-fbcc-47bc-95af-cbe72c221b0d
+          _value: 0
+        finishStatus: 1
+    - rid: 9108000000000000038
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 402e21b4-4069-4298-a19f-ea08114085ec
+        _name: "\u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _tag: 
+        _position: {x: 1360, y: 1080}
+        _comment: "\u7B49\u5F85\u9ED1\u677F\u3010\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000037
+    - rid: 9108000000000000039
+      type: {class: Optional, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 1a1fcb19-04b5-4233-866d-a9710516f817
+        _name: "\u53EF\u9009:\u9053\u5177/\u6CD5\u5B9DGA"
+        _tag: 
+        _position: {x: 1620, y: 700}
+        _comment: "\u3010\u6280\u80FDGA#\u9053\u5177\u6CD5\u5B9D\u6D4B\u8BD5\u3011\u7559\u7A7A\u65F6\u96F6\u7B49\u5F85\u81EA\u52A8\u8DF3\u8FC7"
+        _isBreakpoint: 0
+    - rid: 9108000000000000040
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: c3e57e4c-7d98-4415-a9ab-5a4d60318258
+        _name: "\u9053\u5177/\u6CD5\u5B9DGA"
+        _tag: 
+        _position: {x: 1780, y: 880}
+        _comment: "\u91CA\u653E\u6307\u5B9AGA(\u7B49\u64AD\u5B8C) -> \u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000041
+      type: {class: AiCastGASAbility, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        Rid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        SpellType: 1
+        TargetRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+        TargetPos:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 0, y: 0, z: 0}
+        RunningUtilNoBlock: 0
+        RunningUtilFinish: 1
+        SpellFailReturnSuccess: 0
+        AbilityAsset:
+          _name: "\u6280\u80FDGA#\u9053\u5177\u6CD5\u5B9D\u6D4B\u8BD5"
+          _targetVariableID: 84b745b5-00e0-47c6-87dc-260d6d32fd28
+          _value: {fileID: 0}
+    - rid: 9108000000000000042
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 9975534f-f585-42cc-b58b-7d39a7190844
+        _name: "\u91CA\u653E:\u9053\u5177/\u6CD5\u5B9DGA"
+        _tag: 
+        _position: {x: 1620, y: 1080}
+        _comment: "\u91CA\u653E\u3010\u6280\u80FDGA#\u9053\u5177\u6CD5\u5B9D\u6D4B\u8BD5\u3011\uFF1B\u6CD5\u5B9DGA\u9700\u52FE\u9009\u542F\u7528\u6CD5\u5B9D\u88C5\u914D\uFF1B\u8054\u673A\u52FF\u7528ServerCost\u9053\u5177GA"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000041
+    - rid: 9108000000000000043
+      type: {class: Wait, ns: NodeCanvas.Tasks.Actions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        waitTime:
+          _name: "\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2"
+          _targetVariableID: ed6fb752-fbcc-47bc-95af-cbe72c221b0d
+          _value: 0
+        finishStatus: 1
+    - rid: 9108000000000000044
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: f9380c46-1149-4a23-b67d-583dcd6a40e1
+        _name: "\u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _tag: 
+        _position: {x: 1900, y: 1080}
+        _comment: "\u7B49\u5F85\u9ED1\u677F\u3010\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000043
+    - rid: 9108000000000000045
+      type: {class: Optional, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 8e1f7b6f-60cf-4849-b2b5-27d42c86f226
+        _name: "\u53EF\u9009:\u6269\u5C55\u69FD\u4F4DGA"
+        _tag: 
+        _position: {x: 2160, y: 700}
+        _comment: "\u3010\u6280\u80FDGA#\u6269\u5C55\u6280\u80FD\u6D4B\u8BD5\u3011\u7559\u7A7A\u65F6\u96F6\u7B49\u5F85\u81EA\u52A8\u8DF3\u8FC7"
+        _isBreakpoint: 0
+    - rid: 9108000000000000046
+      type: {class: Sequencer, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: a09b4a2a-d96b-4186-8c18-e01b75932a8e
+        _name: "\u6269\u5C55\u69FD\u4F4DGA"
+        _tag: 
+        _position: {x: 2320, y: 880}
+        _comment: "\u91CA\u653E\u6307\u5B9AGA(\u7B49\u64AD\u5B8C) -> \u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _isBreakpoint: 0
+        neverReturnFailure: 0
+        dynamic: 0
+        random: 0
+        resetChild: 0
+    - rid: 9108000000000000047
+      type: {class: AiCastGASAbility, ns: Summer.AI, asm: Assembly-CSharp}
+      data:
+        _isUserDisabled: 0
+        Rid:
+          _name: 
+          _targetVariableID: 
+          _value: 0
+        SpellType: 1
+        TargetRid:
+          _name: "\u76EE\u6807Rid"
+          _targetVariableID: 526798e3-383f-4572-8bb5-bf74f8139590
+          _value: 0
+        TargetPos:
+          _name: 
+          _targetVariableID: 
+          _value: {x: 0, y: 0, z: 0}
+        RunningUtilNoBlock: 0
+        RunningUtilFinish: 1
+        SpellFailReturnSuccess: 0
+        AbilityAsset:
+          _name: "\u6280\u80FDGA#\u6269\u5C55\u6280\u80FD\u6D4B\u8BD5"
+          _targetVariableID: 5ad5086d-1dee-4c2d-a0fa-812914764a9f
+          _value: {fileID: 0}
+    - rid: 9108000000000000048
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: 1814b20b-9ebb-44c5-bf39-7dbea7208670
+        _name: "\u91CA\u653E:\u6269\u5C55\u69FD\u4F4DGA"
+        _tag: 
+        _position: {x: 2160, y: 1080}
+        _comment: "\u91CA\u653E\u9ED1\u677F\u3010\u6280\u80FDGA#\u6269\u5C55\u6280\u80FD\u6D4B\u8BD5\u3011\uFF0C\u53EF\u7528\u4E8E\u591A\u6280\u80FD/\u9053\u5177\u8FDE\u6D4B"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000047
+    - rid: 9108000000000000049
+      type: {class: Wait, ns: NodeCanvas.Tasks.Actions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        waitTime:
+          _name: "\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2"
+          _targetVariableID: ed6fb752-fbcc-47bc-95af-cbe72c221b0d
+          _value: 0
+        finishStatus: 1
+    - rid: 9108000000000000050
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: ebe38cbc-5de5-4d94-9c83-63229d7fd0b3
+        _name: "\u7B49\u5F85\u91CA\u653E\u95F4\u9694"
+        _tag: 
+        _position: {x: 2420, y: 1080}
+        _comment: "\u7B49\u5F85\u9ED1\u677F\u3010\u6D4B\u8BD5\u914D\u7F6E#\u91CA\u653E\u95F4\u9694\u79D2\u3011"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000049
+    - rid: 9108000000000000051
+      type: {class: Wait, ns: NodeCanvas.Tasks.Actions, asm: ParadoxNotion}
+      data:
+        _isUserDisabled: 0
+        waitTime:
+          _name: 
+          _targetVariableID: 
+          _value: 0.5
+        finishStatus: 1
+    - rid: 9108000000000000052
+      type: {class: ActionNode, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _collapsed: 0
+        _color: {r: 0, g: 0, b: 0, a: 0}
+        _verboseLevel: 2
+        _UID: f569dfbd-4548-4874-a3f5-e20e019517f4
+        _name: "\u9632\u7A7A\u8F6C\u7B49\u5F85"
+        _tag: 
+        _position: {x: 2680, y: 700}
+        _comment: "\u5168\u90E8\u69FD\u4F4D\u7559\u7A7A\u6216\u51B7\u5374\u65F6\u7F13\u51B20.5\u79D2\uFF0C\u9632\u6BCF\u5E27\u7A7A\u8F6C"
+        _isBreakpoint: 0
+        _action:
+          rid: 9108000000000000051
+    - rid: 9108000000000000053
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 16
+        _targetNodeID: 17
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000054
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 17
+        _targetNodeID: 18
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000055
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 17
+        _targetNodeID: 19
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000056
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 20
+        _targetNodeID: 21
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000057
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 21
+        _targetNodeID: 22
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000058
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 21
+        _targetNodeID: 23
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000059
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 24
+        _targetNodeID: 25
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000060
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 25
+        _targetNodeID: 26
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000061
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 25
+        _targetNodeID: 27
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000062
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 0
+        _targetNodeID: 1
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000063
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 0
+        _targetNodeID: 12
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000064
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 1
+        _targetNodeID: 2
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000065
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 2
+        _targetNodeID: 3
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000066
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 2
+        _targetNodeID: 4
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000067
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 2
+        _targetNodeID: 7
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000068
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 2
+        _targetNodeID: 8
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000069
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 4
+        _targetNodeID: 5
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000070
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 4
+        _targetNodeID: 6
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000071
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 8
+        _targetNodeID: 9
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000072
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 9
+        _targetNodeID: 10
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000073
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 9
+        _targetNodeID: 11
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000074
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 12
+        _targetNodeID: 13
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000075
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 13
+        _targetNodeID: 14
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000076
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 13
+        _targetNodeID: 16
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000077
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 13
+        _targetNodeID: 20
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000078
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 13
+        _targetNodeID: 24
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000079
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 13
+        _targetNodeID: 28
+        _UID: 
+        _isDisabled: 0
+    - rid: 9108000000000000080
+      type: {class: BTConnection, ns: NodeCanvas.BehaviourTrees, asm: ParadoxNotion}
+      data:
+        _infoCollapsed: 0
+        _sourceNodeID: 14
+        _targetNodeID: 15
+        _UID: 
+        _isDisabled: 0

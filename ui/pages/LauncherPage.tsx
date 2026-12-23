@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Rocket, RefreshCw, Play, Download, Square, Wrench, Skull, Trash2, FolderOpen, TerminalSquare,
 } from "lucide-react";
@@ -6,9 +6,11 @@ import { api, type AppConfig } from "../api";
 import { Badge, Btn, Card, EmptyState, Input, LogPanel, PageHeader, SectionHeader, Select, ToastBanner } from "../components/ui";
 
 export default function LauncherPage({
+  workspaceKey,
   cfg,
   onSaveConfig,
 }: {
+  workspaceKey?: string;
   cfg: AppConfig;
   onSaveConfig: (next: AppConfig) => void;
 }) {
@@ -41,14 +43,26 @@ export default function LauncherPage({
       const fn = await api.listen<any>("launcher://event", (ev) => {
         const p = ev.payload;
         if (p.type === "status") {
-          if (p.ok) setStatus(p.data);
-          else setToast({ ok: false, msg: p.error });
-        } else if (p.type === "branches" && p.ok) {
-          setBranches(p.data || []);
+          if (p.ok) {
+            setStatus(p.data);
+            if (!p.data?.config_exists) {
+              setToast({
+                ok: false,
+                msg: "未找到工作区 launcher.conf，请先在「设置」中配置 Unity 工程路径 (client\\unity)",
+              });
+            }
+          } else {
+            setToast({ ok: false, msg: p.error });
+          }
+        } else if (p.type === "branches") {
+          if (p.ok) setBranches(p.data || []);
+          else if (p.error) setToast({ ok: false, msg: p.error });
         } else if (p.type === "revisions") {
           if (p.ok) {
             setRevisions(p.data.items || []);
             setSelectedRev((cur) => cur || p.data.latest_revision || p.data.items?.[0]?.revision || "");
+          } else if (p.error) {
+            setToast({ ok: false, msg: p.error });
           }
         } else if (p.type === "player_log" && p.ok) {
           setLogPath(p.path || "");
@@ -76,6 +90,15 @@ export default function LauncherPage({
       unlisten?.();
     };
   }, []);
+
+  // Reload launcher catalog when workspace changes in Settings
+  const prevWsRef = useRef(workspaceKey);
+  useEffect(() => {
+    if (prevWsRef.current !== workspaceKey) {
+      prevWsRef.current = workspaceKey;
+      api.invoke("launcher_refresh", { branch });
+    }
+  }, [workspaceKey]);
 
   // Auto tail Player.log every 3s when game running
   useEffect(() => {

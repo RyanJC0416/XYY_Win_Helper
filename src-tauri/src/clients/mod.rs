@@ -2,6 +2,7 @@ pub mod exporter;
 pub mod launcher;
 pub mod psp;
 pub mod qagm;
+pub mod skill_test;
 pub mod submit;
 pub mod tapd;
 pub mod unity_mcp;

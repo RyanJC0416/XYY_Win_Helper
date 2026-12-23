@@ -207,8 +207,11 @@ class EventEmitter:
         elif event == "log":
             msg = str(payload.get("message", ""))
             if msg:
+                lvl = str(payload.get("level", "INFO"))
+                ts = str(payload.get("ts", ""))
+                formatted = f"[{ts}] [{lvl}] {msg}" if ts else f"[{lvl}] {msg}"
                 with self._lock:
-                    self.logs.append(msg)
+                    self.logs.append(formatted)
 
     def log(self, level: str, message: str) -> None:
         self.emit("log", level=level, message=message, ts=time.strftime("%H:%M:%S"))
@@ -219,10 +222,15 @@ class SubmitControlFence:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._cancel_event = threading.Event()
         self._cancel_requested = False
         self._committed = False
         self._active_task_id: Optional[str] = None
         self._on_cancel_cb: Optional[Callable[[], None]] = None
+
+    def wait_or_cancel(self, timeout_sec: float) -> bool:
+        """Sleep up to `timeout_sec`, waking immediately if cancel is requested. Returns True if cancelled."""
+        return self._cancel_event.wait(timeout=timeout_sec)
 
     def set_task_id(self, task_id: Optional[str]) -> None:
         with self._lock:
@@ -242,6 +250,7 @@ class SubmitControlFence:
             if self._committed:
                 return False
             self._cancel_requested = True
+            self._cancel_event.set()
             cb = self._on_cancel_cb
         if cb:
             try:
@@ -1502,8 +1511,10 @@ def cmd_cl_detail(p4: P4Runner, cl: str, check_server_url: Optional[str]) -> dic
     preview["rules_source"] = rules_source
     preview["rules_error"] = rules_error
 
-    # Extra warning for accidental .bytes in CL (even if server conflict rule catches Excel+bytes)
+    # Extra warning for accidental .bytes in CL or local-only isolated CL markers
     extra_warnings: list[str] = []
+    if "[LOCAL·勿提]" in desc or "禁止上传" in desc:
+        extra_warnings.append("⛔ 该 CL 含 [LOCAL·勿提] / 禁止上传 标记，仅限本机测试使用，SubmitTool 已禁止提交到 P4")
     bytes_in_cl = [f["depotFile"] for f in opened if os.path.basename(f["depotFile"]) in LOCAL_BINARY_ARTIFACTS]
     if bytes_in_cl:
         extra_warnings.append(f"注意：CL 中包含二进制生成产物（{', '.join(os.path.basename(x) for x in bytes_in_cl)}），策划日常提交通常不应包含 .bytes")
@@ -1683,16 +1694,16 @@ def _friendly_sync_reason(detail: str, is_opened: bool, opened_action: str, open
     if is_opened:
         cl_label = "default" if opened_cl == "default" or not opened_cl else f"#{opened_cl}"
         act_label = f"（{opened_action}）" if opened_action else ""
-        return f"已在 CL {cl_label} 检出{act_label}"
+        return f"已在 CL {cl_label} 检出{act_label}（自动保护跳过）"
     if "can't update modified file" in low:
-        return "本地已修改（未检出）"
+        return "本地已修改（未检出，已跳过）"
     if "can't clobber writable file" in low:
-        return "可写文件冲突"
-    if "is opened" in low:
-        return "已在工作区检出"
+        return "本地可写文件冲突（未检出，已跳过）"
+    if "is opened" in low or "already opened" in low or "opened for" in low:
+        return "已在工作区检出（自动保护跳过）"
     if "must resolve" in low:
-        return "需要 Resolve 合并"
-    return detail.strip() or "同步冲突"
+        return "需要 Resolve 合并（已跳过）"
+    return detail.strip() or "同步冲突（已跳过）"
 
 
 def parse_sync_warning_record(
@@ -1735,10 +1746,10 @@ def parse_sync_warning_record(
             rev = (m2.group(2) or "").strip()
             detail = m2.group(3).strip()
         else:
-            m3 = re.match(r"^Can't clobber writable file\s+(.+)$", msg, re.IGNORECASE)
+            m3 = re.match(r"^(Can't (?:clobber writable|update modified) file)\s+(.+)$", msg, re.IGNORECASE)
             if m3:
-                client_file = m3.group(1).strip()
-                detail = "can't clobber writable file"
+                detail = m3.group(1).strip().lower()
+                client_file = m3.group(2).strip()
 
     if not depot_file and not client_file:
         return None
@@ -1773,7 +1784,8 @@ def parse_sync_warning_record(
         or (om.get(os.path.normpath(client_file).lower()) if client_file else None)
         or {}
     )
-    is_opened = bool(opened_info) or ("is opened" in detail.lower())
+    d_low = detail.lower()
+    is_opened = bool(opened_info) or ("is opened" in d_low) or ("already opened" in d_low) or ("opened for" in d_low)
     opened_action = str(opened_info.get("action") or "")
     opened_cl = str(opened_info.get("change") or "")
 
@@ -1902,7 +1914,27 @@ def cmd_reconcile_apply(
         p4.run_batched_json(["reopen", "-c", actual_cl], by_action["reopen"])
         count += len(by_action["reopen"])
 
-    return {"success": True, "cl": actual_cl, "count": count, "message": f"已将 {count} 个变更文件检入 CL {actual_cl}"}
+    succeeded_paths: list[str] = []
+    op_logs: list[str] = []
+    ts_now = time.strftime("%H:%M:%S")
+    for fi in files:
+        dp = str(fi.get("depotFile") or "").strip()
+        sp = str(fi.get("streamPath") or dp or fi.get("clientFile") or "").strip()
+        key_p = dp or str(fi.get("clientFile") or "").strip()
+        if key_p:
+            succeeded_paths.append(key_p)
+        if sp:
+            op_logs.append(f"[{ts_now}] [OK] 【已保留并移入 CL #{actual_cl}】{sp}")
+    op_logs.append(f"[{ts_now}] [OK] 已将 {count} 个变更文件检入 CL {actual_cl}")
+
+    return {
+        "success": True,
+        "cl": actual_cl,
+        "count": count,
+        "succeeded": succeeded_paths,
+        "logs": op_logs,
+        "message": f"已将 {count} 个变更文件检入 CL {actual_cl}",
+    }
 
 
 def cmd_sync_paths(
@@ -1911,6 +1943,7 @@ def cmd_sync_paths(
     custom_paths: Optional[list[str]],
     force: bool,
     emitter: EventEmitter,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     info = p4.get_info()
     client_root = str(info.get("clientRoot") or p4.workspace)
@@ -1923,37 +1956,53 @@ def cmd_sync_paths(
                 inc_paths = pr["include_paths"]
                 break
     sync_targets = expand_preset_paths(client_root, p4.workspace, inc_paths or [])
-    emitter.emit("state", phase="syncing", can_cancel=False)
-    emitter.log("INFO", f"开始同步拉新（范围 {len(sync_targets)} 条，force={force}）...")
+    phase_name = "dry_run" if dry_run else "syncing"
+    mode_label = "预演 (sync -n)" if dry_run else ("强制拉新 (sync -f)" if force else "安全拉新 (sync)")
+    emitter.emit("state", phase=phase_name, can_cancel=False)
+    emitter.log("INFO", f"开始{mode_label}（范围 {len(sync_targets)} 条）...")
 
-    args = ["sync", "-f"] if force else ["sync"]
+    args = ["sync", "-n"] if dry_run else (["sync", "-f"] if force else ["sync"])
     updated: list[str] = []
     warnings: list[str] = []
     raw_warning_msgs: list[str] = []
 
-    norm_root = os.path.normpath(client_root).rstrip("/")
+    norm_root = os.path.normpath(client_root).rstrip("/\\")
     total = len(sync_targets)
     auth_err_msg = ""
     for idx, target in enumerate(sync_targets, 1):
-        short_target = target[len(norm_root) + 1 :] if norm_root and target.startswith(norm_root + "/") else target
-        emitter.log("INFO", f"[{idx}/{total}] 拉新 {short_target}…")
+        norm_t = os.path.normpath(target)
+        short_target = (
+            norm_t[len(norm_root) + 1 :].replace("\\", "/")
+            if norm_root and os.path.normcase(norm_t).startswith(os.path.normcase(norm_root + os.sep))
+            else target
+        )
+        emitter.log("INFO", f"[{idx}/{total}] {mode_label} {short_target}…")
+        target_updated: list[str] = []
         for r in p4.run_json_stream(args + [target]):
             if r.get("depotFile"):
-                dp = r["depotFile"]
-                act = r.get("action", "")
-                rev = r.get("rev", "")
-                updated.append(f"{dp}#{rev} ({act})")
-            elif r.get("data"):
+                dp = str(r["depotFile"])
+                act = str(r.get("action") or "")
+                rev = str(r.get("rev") or "")
+                sp = to_stream_relative(dp, stream_root) or dp
+                entry = f"{sp}#{rev} ({act})" if rev else f"{sp} ({act})"
+                updated.append(entry)
+                target_updated.append(entry)
+            if r.get("data"):
                 msg = str(r["data"]).strip()
                 low = msg.lower()
-                if not msg or "up-to-date" in low or "not in client view" in low:
+                if (
+                    not msg
+                    or "up-to-date" in low
+                    or "not in client view" in low
+                    or "no such file(s)" in low
+                ):
                     continue
                 if p4_helper.is_p4_auth_error(msg):
                     auth_err_msg = msg
                     break
                 warnings.append(msg)
                 raw_warning_msgs.append(msg)
-                emitter.log("WARN", msg)
+                emitter.log("WARN", f"【跳过/冲突】{msg}")
         if auth_err_msg:
             fail_msg = f"P4 认证失败（{auth_err_msg}）。请在 Helper「设置 → Perforce」中检查用户名与密码。"
             emitter.log("FAIL", fail_msg)
@@ -1968,14 +2017,24 @@ def cmd_sync_paths(
             }
             emitter.emit("result", **res)
             return res
+        if target_updated:
+            verb = "预计更新" if dry_run else "已更新"
+            emitter.log("INFO", f"  ↳ {verb} {len(target_updated)} 个文件")
+            for sample_line in target_updated[:5]:
+                emitter.log("INFO", f"      · {sample_line}")
+            if len(target_updated) > 5:
+                emitter.log("INFO", f"      · …其余 {len(target_updated) - 5} 个文件已省略")
 
     conflict_files: list[dict[str, Any]] = []
+    unparsed_warnings: list[str] = []
     if raw_warning_msgs:
         opened_map = _build_opened_map(p4)
         seen_keys: set[str] = set()
         for raw_msg in raw_warning_msgs:
             parsed = parse_sync_warning_record(raw_msg, client_root, stream_root, opened_map)
             if not parsed:
+                if raw_msg not in unparsed_warnings:
+                    unparsed_warnings.append(raw_msg)
                 continue
             key = (parsed.get("depotFile") or parsed.get("clientFile") or "").lower()
             if not key or key in seen_keys:
@@ -1984,13 +2043,29 @@ def cmd_sync_paths(
             conflict_files.append(parsed)
         conflict_files.sort(key=lambda item: (0 if item.get("is_opened") else 1, str(item.get("streamPath") or "").lower()))
 
+    if conflict_files:
+        opened_cnt = sum(1 for item in conflict_files if item.get("is_opened"))
+        writable_cnt = len(conflict_files) - opened_cnt
+        emitter.log(
+            "WARN",
+            f"━━ 本次共跳过 {len(conflict_files)} 个冲突/受保护文件（已检出保护 {opened_cnt} 个 · 未检出可勾选覆盖/不覆盖 {writable_cnt} 个）━━",
+        )
+        for item in conflict_files:
+            tag = "【跳过·已检出保护】" if item.get("is_opened") else "【跳过·本地冲突】"
+            emitter.log("WARN", f"{tag}{item.get('streamPath') or item.get('depotFile')} — {item.get('reason')}")
+    for w_msg in unparsed_warnings:
+        emitter.log("WARN", f"【跳过·其他提示】{w_msg}")
+
     emitter.emit("sync_conflicts", conflict_files=conflict_files, updated_count=len(updated))
 
-    msg = f"同步完成：更新 {len(updated)} 个文件"
+    verb_done = "预演完成：预计更新" if dry_run else "同步完成：更新"
+    msg = f"{verb_done} {len(updated)} 个文件"
     if conflict_files:
-        msg += f"，发现 {len(conflict_files)} 个冲突文件（可在上方勾选后执行 Force Get 或移入 CL）"
+        msg += f"，跳过/发现 {len(conflict_files)} 个冲突文件（可在上方逐个勾选「覆盖」或保留「不覆盖」，也可移入新 CL）"
     elif warnings:
         msg += f"，跳过/警告 {len(warnings)} 条"
+    else:
+        msg += "，无跳过或冲突文件"
     emitter.log("OK" if not warnings and not conflict_files else "WARN", msg)
     res = {
         "success": True,
@@ -2006,15 +2081,27 @@ def cmd_sync_paths(
 
 def cmd_sync_force_files(
     p4: P4Runner,
-    files: list[Any],
+    files: Any,
     do_backup: bool,
     emitter: EventEmitter,
+    skipped_files: Optional[list[Any]] = None,
 ) -> dict[str, Any]:
-    if not files:
+    overwrite_raw: list[Any]
+    skip_raw: list[Any]
+    if isinstance(files, dict):
+        overwrite_raw = list(files.get("overwrite") or [])
+        skip_raw = list(files.get("skip") or [])
+    else:
+        overwrite_raw = list(files or [])
+        skip_raw = list(skipped_files or [])
+
+    if not overwrite_raw and not skip_raw:
         return {
             "success": False,
             "succeeded": [],
             "failed": [],
+            "skipped": [],
+            "logs": emitter.logs,
             "updated_count": 0,
             "backup_dir": "",
             "message": "未选中任何冲突文件",
@@ -2025,45 +2112,62 @@ def cmd_sync_force_files(
     stream_root = p4.resolve_stream_root(str(info.get("clientStream") or ""))
     opened_map = _build_opened_map(p4)
 
-    emitter.emit("state", phase="syncing", can_cancel=False)
+    emitter.emit("state", phase="force_sync", can_cancel=False)
 
-    normalized: list[dict[str, str]] = []
-    seen_req: set[str] = set()
-    for raw in files:
-        if isinstance(raw, str):
-            raw_dp = _strip_p4_rev(raw)
-            cf = ""
-        elif isinstance(raw, dict):
-            raw_dp = _strip_p4_rev(str(raw.get("depotFile") or ""))
-            cf = str(raw.get("clientFile") or "").strip()
-        else:
-            continue
-        if not raw_dp and not cf:
-            continue
-        # Canonical single-escaped depot arg (never double-escape %40 -> %2540)
-        if raw_dp:
-            dp_arg = p4_helper.to_p4_file_arg(raw_dp)
-            dp_orig = raw_dp
-        else:
-            dp_arg = p4_helper.local_to_depot_path(cf, client_root, stream_root)
-            dp_orig = dp_arg
-        if not dp_arg:
-            continue
-        if dp_arg.lower() in seen_req:
-            continue
-        seen_req.add(dp_arg.lower())
-        if not cf and client_root:
-            cf = p4_helper.depot_to_local_path(dp_arg, client_root, stream_root)
-        normalized.append({"depotFile": dp_orig, "p4Arg": dp_arg, "clientFile": cf})
+    def _normalize_entries(raw_list: list[Any]) -> list[dict[str, str]]:
+        out: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for raw in raw_list:
+            if isinstance(raw, str):
+                raw_dp = _strip_p4_rev(raw)
+                cf = ""
+                sp = ""
+            elif isinstance(raw, dict):
+                raw_dp = _strip_p4_rev(str(raw.get("depotFile") or ""))
+                cf = str(raw.get("clientFile") or "").strip()
+                sp = str(raw.get("streamPath") or "").strip()
+            else:
+                continue
+            if not raw_dp and not cf:
+                continue
+            # Canonical single-escaped depot arg (never double-escape %40 -> %2540)
+            if raw_dp:
+                dp_arg = p4_helper.to_p4_file_arg(raw_dp)
+                dp_orig = raw_dp
+            else:
+                dp_arg = p4_helper.local_to_depot_path(cf, client_root, stream_root)
+                dp_orig = dp_arg
+            if not dp_arg:
+                continue
+            if dp_arg.lower() in seen:
+                continue
+            seen.add(dp_arg.lower())
+            if not sp:
+                sp = to_stream_relative(dp_arg, stream_root) or p4_helper.unescape_p4_path(dp_orig)
+            if not cf and client_root:
+                cf = p4_helper.depot_to_local_path(dp_arg, client_root, stream_root)
+            out.append({"depotFile": dp_orig, "p4Arg": dp_arg, "clientFile": cf, "streamPath": sp})
+        return out
+
+    normalized = _normalize_entries(overwrite_raw)
+    normalized_skip = _normalize_entries(skip_raw)
 
     succeeded: list[str] = []
     failed: list[dict[str, str]] = []
+    skipped: list[str] = []
     to_sync: list[dict[str, str]] = []
+
+    if normalized_skip:
+        emitter.log("INFO", f"以下 {len(normalized_skip)} 个文件选择不覆盖，已跳过并保留本地版本：")
+        for item in normalized_skip:
+            skipped.append(item["depotFile"])
+            emitter.log("INFO", f"【跳过·不覆盖】{item['streamPath']}")
 
     for item in normalized:
         dp = item["depotFile"]
         dp_arg = item["p4Arg"]
         cf = item["clientFile"]
+        sp = item["streamPath"]
         opened_info = (
             opened_map.get(dp_arg)
             or opened_map.get(dp_arg.lower())
@@ -2075,7 +2179,7 @@ def cmd_sync_force_files(
             cl_label = "default" if cl == "default" else f"#{cl}"
             reason = f"已在 CL {cl_label} 检出（{act}），Force Get 不会覆盖已检出文件，请先回退或移入 CL 处理"
             failed.append({"depotFile": dp, "reason": reason})
-            emitter.log("WARN", f"跳过已检出文件 {p4_helper.unescape_p4_path(dp)}：{reason}")
+            emitter.log("WARN", f"【跳过·已检出保护】{sp} — {reason}")
         else:
             to_sync.append(item)
 
@@ -2095,13 +2199,15 @@ def cmd_sync_force_files(
             emitter.log("INFO", f"已备份 {bcnt} 个本地修改文件至 {backup_dir}")
 
     if to_sync:
-        emitter.log("INFO", f"正在对 {len(to_sync)} 个未检出冲突文件执行 p4 sync -f…")
+        emitter.log("INFO", f"正在对已勾选的 {len(to_sync)} 个未检出冲突文件执行 p4 sync -f…")
         key_to_orig: dict[str, str] = {}
+        key_to_sp: dict[str, str] = {}
         esc_items: list[str] = []
         for item in to_sync:
             dp = item["depotFile"]
             esc = item["p4Arg"]
             key_to_orig[esc.lower()] = dp
+            key_to_sp[esc.lower()] = item["streamPath"]
             esc_items.append(esc)
 
         succeeded_low: set[str] = set()
@@ -2113,17 +2219,16 @@ def cmd_sync_force_files(
             for r in p4.run_json_stream(["sync", "-f"], arg_file_lines=chunk):
                 dp_rec = _strip_p4_rev(str(r.get("depotFile") or ""))
                 if dp_rec:
-                    orig = (
-                        key_to_orig.get(p4_helper.to_p4_file_arg(dp_rec, is_depot_escaped=True).lower())
-                        or dp_rec
-                    )
+                    rec_key = p4_helper.to_p4_file_arg(dp_rec, is_depot_escaped=True).lower()
+                    orig = key_to_orig.get(rec_key) or dp_rec
+                    sp = key_to_sp.get(rec_key) or to_stream_relative(orig, stream_root) or p4_helper.unescape_p4_path(orig)
                     if orig.lower() not in succeeded_low:
                         succeeded_low.add(orig.lower())
                         succeeded.append(orig)
                     act = str(r.get("action") or "updated")
                     rev = str(r.get("rev") or "")
-                    emitter.log("OK", f"已强制同步：{p4_helper.unescape_p4_path(orig)}#{rev} ({act})")
-                elif r.get("data"):
+                    emitter.log("OK", f"【已覆盖】{sp}#{rev} ({act})")
+                if r.get("data"):
                     msg_line = str(r["data"]).strip()
                     if not msg_line:
                         continue
@@ -2132,17 +2237,17 @@ def cmd_sync_force_files(
                     if m_dp:
                         dp_msg = m_dp.group(1).strip()
                         detail_msg = m_dp.group(2).strip()
-                        orig = (
-                            key_to_orig.get(p4_helper.to_p4_file_arg(dp_msg, is_depot_escaped=True).lower())
-                            or dp_msg
-                        )
+                        msg_key = p4_helper.to_p4_file_arg(dp_msg, is_depot_escaped=True).lower()
+                        orig = key_to_orig.get(msg_key) or dp_msg
+                        sp = key_to_sp.get(msg_key) or to_stream_relative(orig, stream_root) or p4_helper.unescape_p4_path(orig)
                         if "up-to-date" in low_line:
                             if orig.lower() not in succeeded_low:
                                 succeeded_low.add(orig.lower())
                                 succeeded.append(orig)
+                            emitter.log("OK", f"【已是最新】{sp}")
                         else:
                             failed_low[orig.lower()] = detail_msg
-                            emitter.log("FAIL", f"Force Get 失败 {p4_helper.unescape_p4_path(orig)}：{detail_msg}")
+                            emitter.log("FAIL", f"【覆盖失败】{sp} — {detail_msg}")
                     else:
                         unmatched_errors.append(msg_line)
                         emitter.log("FAIL", msg_line)
@@ -2156,18 +2261,28 @@ def cmd_sync_force_files(
             failed.append({"depotFile": dp, "reason": reason})
 
     ok = len(failed) == 0
+    parts: list[str] = []
+    if succeeded:
+        parts.append(f"已覆盖 {len(succeeded)} 个")
+    if skipped:
+        parts.append(f"跳过不覆盖 {len(skipped)} 个")
+    if failed:
+        parts.append(f"已检出保护/失败 {len(failed)} 个")
+    detail_str = "，".join(parts) if parts else "无文件变更"
     if ok:
-        summary = f"Force Get 完成：成功强制更新 {len(succeeded)} 个文件"
-    elif succeeded:
-        summary = f"Force Get 部分完成：成功 {len(succeeded)} 个，失败/跳过 {len(failed)} 个"
+        summary = f"冲突处理完成：{detail_str}"
+    elif succeeded or skipped:
+        summary = f"冲突处理部分完成：{detail_str}"
     else:
-        summary = f"Force Get 失败：{len(failed)} 个文件未能更新"
-    emitter.log("OK" if ok else ("WARN" if succeeded else "FAIL"), summary)
+        summary = f"Force Get 未完成：{detail_str}"
+    emitter.log("OK" if ok else ("WARN" if (succeeded or skipped) else "FAIL"), summary)
 
     res = {
         "success": ok,
         "succeeded": succeeded,
         "failed": failed,
+        "skipped": skipped,
+        "logs": emitter.logs,
         "updated_count": len(succeeded),
         "backup_dir": backup_dir,
         "message": summary,
@@ -2269,6 +2384,14 @@ def cmd_submit(
         p4.run_batched_json(["reopen", "-c", work_cl], [p4_helper.to_p4_file_arg(f["depotFile"]) for f in opened])
         emitter.log("INFO", f"已从 default 移动 {len(opened)} 个文件至新建 CL {work_cl}")
         opened, _ = fetch_cl_opened_and_shelf(p4, work_cl, stream_root)
+
+    # Guard against accidental submission of local-only isolated CLs (e.g. skill_test_bt)
+    effective_desc = desc_override
+    if effective_desc is None and work_cl != "default":
+        cur_spec = next((r for r in p4.run_json(["change", "-o", work_cl]) if "Description" in r), {})
+        effective_desc = str(cur_spec.get("Description", ""))
+    if effective_desc and ("[LOCAL·勿提]" in effective_desc or "禁止上传" in effective_desc):
+        return fail_out(f"CL {work_cl} 包含 [LOCAL·勿提] / 禁止上传 标记，仅限本机测试使用，已阻止提交或提测。")
 
     # Check unresolved conflicts
     unresolved = [f["depotFile"] for f in opened if f["unresolved"]]
@@ -2375,16 +2498,38 @@ def cmd_submit(
         emitter.log("INFO", f"已提交检查任务 task_id={task_id}，等待 CheckServer 调度...")
 
         last_status = ""
+        last_queue_sig: Optional[tuple[int, int, str]] = None
+        last_queue_hb = 0.0
+        last_job_states: dict[str, tuple[str, str]] = {}
+        enqueued_at = time.time()
         running_since: Optional[float] = None
+        consecutive_poll_errs = 0
         poll_interval = 2.0
         while True:
             if fence.is_cancel_requested():
+                _stop_remote()
                 return fail_out("检查已被用户取消。")
+
+            now_ts = time.time()
+            if running_since and now_ts - running_since > 660:
+                _stop_remote()
+                return fail_out("CheckServer 检查运行超过 11 分钟超时，已中止任务。")
+            if now_ts - enqueued_at > 3600:
+                _stop_remote()
+                return fail_out("CheckServer 排队与检查总耗时超过 60 分钟超时，已中止任务。")
 
             try:
                 latest_task = cs.get_task_status(task_id)
+                consecutive_poll_errs = 0
             except Exception as e:
-                return fail_out(f"轮询 CheckServer 状态失败: {e}")
+                consecutive_poll_errs += 1
+                emitter.log("WARN", f"轮询 CheckServer 异常 ({consecutive_poll_errs}/5): {e}")
+                if consecutive_poll_errs >= 5:
+                    return fail_out(f"连续轮询 CheckServer 状态失败: {e}")
+                if fence.wait_or_cancel(poll_interval):
+                    _stop_remote()
+                    return fail_out("检查已被用户取消。")
+                continue
 
             st = str(latest_task.get("status", "")).lower()
             checks_list = _decorate_jobs(latest_task.get("checks", []), jenkins_url)
@@ -2392,40 +2537,66 @@ def cmd_submit(
             emitter.emit("checks", checks=checks_list, submits=submits_list, task_status=st, task_id=task_id)
 
             if st != last_status:
-                emitter.log("INFO", f"CheckServer 任务状态 → {st}")
+                emitter.log("INFO", f"CheckServer 任务状态 → {st or 'unknown'}")
                 last_status = st
-                if st == "running":
-                    running_since = time.time()
+                if st == "running" and running_since is None:
+                    running_since = now_ts
+
+            for j in checks_list + submits_list:
+                cname = str(j.get("check_name") or j.get("jenkins_job") or "检查项")
+                jst = str(j.get("status") or "").lower()
+                bid = str(j.get("build_id") or "")
+                sig = (jst, bid)
+                prev = last_job_states.get(cname)
+                if prev != sig:
+                    last_job_states[cname] = sig
+                    if prev is not None or jst != "pending":
+                        extra = f" · {j.get('console_url')}" if j.get("console_url") else (f" · {j.get('error')}" if j.get("error") else "")
+                        lvl = "FAIL" if jst in ("failure", "failed", "error", "aborted", "cancelled", "canceled") else "INFO"
+                        emitter.log(lvl, f"[检查项] {cname} → {jst}{extra}")
 
             if st == "queued":
                 try:
                     q_info = cs.get_queue_tasks()
                     q_tasks = q_info.get("tasks", [])
+                    total_q = int(q_info.get("total", len(q_tasks)))
                     pos = next((idx + 1 for idx, t in enumerate(q_tasks) if str(t.get("task_id")) == task_id), 0)
-                    emitter.emit("queue", total=q_info.get("total", len(q_tasks)), position=pos)
+                    emitter.emit("queue", total=total_q, position=pos)
+                    head_user = str(q_tasks[0].get("user") or "") if q_tasks else ""
+                    head_cl = str(q_tasks[0].get("change_id") or "") if q_tasks else ""
+                    qsig = (pos, total_q, f"{head_user}:{head_cl}")
+                    wait_s = int(now_ts - enqueued_at)
+                    if qsig != last_queue_sig or (now_ts - last_queue_hb >= 30.0):
+                        head_hint = f"（当前队首：{head_user} CL {head_cl}）" if head_user else ""
+                        pos_hint = f"第 {pos}/{total_q} 位" if pos > 0 else f"队列共 {total_q} 项"
+                        emitter.log("INFO", f"排队等待中：{pos_hint}{head_hint}，已等待 {wait_s}s")
+                        last_queue_sig = qsig
+                        last_queue_hb = now_ts
                 except Exception:
                     pass
 
             if st == "waiting_submit":
                 emitter.log("OK", "服务端预检查全部通过（waiting_submit）！")
                 break
-            if st in ("success", "failure", "failed", "aborted", "error"):
-                if st == "success" and is_test_only:
+            if st in ("success", "passed", "completed", "ok"):
+                if is_test_only:
+                    emitter.log("OK", f"服务端检查完成（{st}）！")
                     break
-                err_detail = str(latest_task.get("error") or "")
-                failed_jobs = [c for c in checks_list if c["status"].lower() in ("failure", "failed", "error", "aborted")]
+                emitter.log("OK", f"服务端返回完成状态（{st}），进入提交校验")
+                break
+            if st in ("failure", "failed", "aborted", "error", "cancelled", "canceled", "stopped", "rejected", "timeout"):
+                err_detail = str(latest_task.get("error") or latest_task.get("message") or "")
+                failed_jobs = [c for c in checks_list if c["status"].lower() in ("failure", "failed", "error", "aborted", "cancelled", "canceled")]
                 if failed_jobs:
                     err_detail += "\n" + "\n".join(
                         f"- {j['check_name']} ({j['status']}): {j['console_url'] or j['error']}" for j in failed_jobs
                     )
                 return fail_out(f"服务端检查未通过（状态={st}）{': ' + err_detail if err_detail else ''}")
 
-            if running_since and time.time() - running_since > 600:
-                _stop_remote()
-                return fail_out("CheckServer 检查运行超过 600s 超时，已中止任务。")
-
             emitter.emit("state", phase=f"check_{st or 'polling'}", can_cancel=True)
-            time.sleep(poll_interval)
+            if fence.wait_or_cancel(poll_interval):
+                _stop_remote()
+                return fail_out("检查已被用户取消。")
     else:
         emitter.log("INFO", "无匹配的服务端预检查项，直接进入一致性校验")
 
@@ -2553,9 +2724,13 @@ def cmd_submit(
 # CLI Entrypoint
 # ---------------------------------------------------------------------------
 
-def _load_json_list_arg(path: str) -> list[Any]:
+def _load_json_arg(path: str) -> Any:
     with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+        return json.load(f)
+
+
+def _load_json_list_arg(path: str) -> list[Any]:
+    data = _load_json_arg(path)
     if not isinstance(data, list):
         raise ValueError(f"Expected JSON array in {path}")
     return data
@@ -2627,6 +2802,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_sy.add_argument("--preset", default=None)
     p_sy.add_argument("--paths-json", default=None)
     p_sy.add_argument("--force", action="store_true")
+    p_sy.add_argument("--dry-run", action="store_true")
     p_sy.add_argument("--stream", action="store_true")
     p_sy.add_argument("--json", action="store_true")
 
@@ -2690,11 +2866,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         elif args.cmd == "sync-paths":
             paths = [str(x) for x in _load_json_list_arg(args.paths_json)] if args.paths_json else None
             emitter = EventEmitter(stream=args.stream)
-            res = cmd_sync_paths(p4, args.preset, paths, args.force, emitter)
+            res = cmd_sync_paths(p4, args.preset, paths, args.force, emitter, dry_run=args.dry_run)
             if args.stream:
                 return 0 if res.get("success") else 1
         elif args.cmd == "sync-force-files":
-            items = list(_load_json_list_arg(args.files_json))
+            items = _load_json_arg(args.files_json)
             emitter = EventEmitter(stream=args.stream)
             res = cmd_sync_force_files(p4, items, not args.no_backup, emitter)
             if args.stream:

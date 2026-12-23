@@ -200,6 +200,10 @@ pub struct SubmitActionResult {
     pub submitted_cl: Option<String>,
     pub message: Option<String>,
     pub error: Option<String>,
+    pub succeeded: Vec<String>,
+    pub failed: Vec<serde_json::Value>,
+    pub skipped: Vec<String>,
+    pub logs: Vec<String>,
 }
 
 pub enum SubmitEvent {
@@ -344,6 +348,35 @@ pub fn spawn_stream_op(
     cancel: CancelHandle,
     tx: Sender<SubmitEvent>,
 ) {
+    spawn_stream_op_inner(cfg, sub_args, None, cancel, tx);
+}
+
+pub fn spawn_files_stream_op<T: Serialize + Send + 'static>(
+    cfg: AppConfig,
+    sub_args_prefix: Vec<String>,
+    payload: T,
+    cancel: CancelHandle,
+    tx: Sender<SubmitEvent>,
+) {
+    let tmp = match write_temp_json("xyy_submit_stream_files", &payload) {
+        Ok(p) => p,
+        Err(e) => {
+            let _ = tx.send(SubmitEvent::StreamDone(Err(e)));
+            return;
+        }
+    };
+    let mut sub_args = sub_args_prefix;
+    sub_args.extend(["--files-json".into(), tmp.to_string_lossy().to_string()]);
+    spawn_stream_op_inner(cfg, sub_args, Some(tmp), cancel, tx);
+}
+
+fn spawn_stream_op_inner(
+    cfg: AppConfig,
+    sub_args: Vec<String>,
+    cleanup_file: Option<std::path::PathBuf>,
+    cancel: CancelHandle,
+    tx: Sender<SubmitEvent>,
+) {
     let mut args = base_args(&cfg);
     args.extend(sub_args);
     args.push("--stream".into());
@@ -419,6 +452,9 @@ pub fn spawn_stream_op(
             }
         },
         move |exit_res| {
+            if let Some(p) = cleanup_file {
+                let _ = fs::remove_file(&p);
+            }
             let final_res = match exit_res {
                 Ok(code) => {
                     if let Some(r) = last_result.lock().ok().and_then(|mut g| g.take()) {
