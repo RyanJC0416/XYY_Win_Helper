@@ -2,7 +2,7 @@
 
 > **交接日期**：2026-12-22  
 > **仓库地址**：`https://github.com/RyanJC0416/XYY_Win_Helper`（公开仓库，**严禁提交任何内网 IP、内部项目 ID、账号密码或个人路径**）  
-> **当前版本**：`v0.2.0`（Tauri 2 精装架构已迁移并完成 macOS 侧构建与多轮 `cua-driver` 视觉巡检；尚未在真实 Windows 机器上联调，尚未发布 `v0.2.0` Release）
+> **当前版本**：`v0.2.1`（移植 Mac v2.19.2 的 P4 特殊字符路径修复；Windows CI 回归测试和便携包构建已验证，真实团队 P4 内网联调及人工 GUI 验收仍待补充）
 
 ---
 
@@ -118,5 +118,5 @@ python -X utf8 -m py_compile `
 
 ### 发版规范（重要）
 - **未经用户明确说「发版 / 发布」，不要打 `v*` tag 或创建 GitHub Release**。
-- 全部 P0 修改 + Windows 实机联调通过并获得用户确认后，统一更新 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` 版本号，推送 `main` 并打 `v0.2.0` tag，由 `.github/workflows/build-windows.yml` 自动产出并发布 `XYY_Win_Helper_win64.zip`。
+- 全部 P0 修改 + Windows 实机联调通过并获得用户确认后，统一更新 `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 版本号；推送 `main` 并打对应 `vX.Y.Z` tag，或以 `release(vX.Y.Z): …` 为标题提交到 `main`。由 `.github/workflows/build-windows.yml` 在 Windows 测试和打包成功后自动发布 `XYY_Win_Helper_win64.zip`。
 - **发版前必做脱敏扫描**：确认仓库内零个人路径、零内网 IP、零真实 TAPD 项目 ID、零 Token/密码。
