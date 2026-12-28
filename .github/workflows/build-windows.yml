@@ -12,7 +12,20 @@ permissions:
   contents: write
 
 jobs:
+  test-p4-paths:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run P4 path regression tests
+        run: python -X utf8 tools/test_p4_path_escaping.py
+
   build-win64:
+    needs: test-p4-paths
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -70,6 +83,10 @@ jobs:
             "$stage\resources\psp\xyy_psp.py" `
             "$stage\resources\launcher\xyy_launcher.py" `
             "$stage\resources\unity_mcp\xyy_unity_mcp.py"
+
+          $env:XYY_TEST_RESOURCES_DIR = (Resolve-Path "$stage\resources").Path
+          & "$stage\python\python.exe" -X utf8 tools/test_p4_path_escaping.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           Compress-Archive -Path "$stage\*" -DestinationPath "XYY_Win_Helper_win64.zip" -Force
           Get-Item "XYY_Win_Helper_win64.zip"
